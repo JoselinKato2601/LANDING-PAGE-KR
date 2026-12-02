@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="KR diseña invitaciones digitales a medida para bodas, XV años, cumpleaños, baby showers, graduaciones y cualquier celebración.">
+  <meta name="theme-color" content="#faf5ef">
+  <title>Invitaciones digitales personalizadas | KR</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="kr-estudio.css?v=9">
+  <link rel="stylesheet" href="kr-invitaciones.css?v=1">
+  <script defer src="kr-invitaciones.js?v=1"></script>
+</head>
+<body class="invitation-page">
+  <a class="skip" href="#contenido">Ir al contenido</a>
+  <header class="invite-header">
+    <div class="container invite-header-inner">
+      <a class="invite-brand" href="invitaciones.html" aria-label="KR Invitaciones, inicio"><strong>KR</strong><span>Invitaciones</span></a>
+      <nav class="invite-nav" aria-label="Navegación de invitaciones">
+        <a href="index.html">Proyectos a medida</a>
+        <a href="#cotizar-invitacion" class="button invite-button">Cotizar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="invite-hero container" aria-labelledby="invite-title">
+      <div class="invite-hero-copy">
+        <h1 id="invite-title">Invitaciones digitales <em>a tu medida.</em></h1>
+        <p>Diseñamos una página para tu celebración, con los nombres, colores, fotos y detalles que tú elijas. Tus invitados reciben un enlace con todo lo que necesitan para acompañarte.</p>
+        <div class="invite-actions">
+          <a href="#cotizar-invitacion" class="button invite-button">Cotizar mi invitación</a>
+          <a href="#que-incluye" class="invite-text-link">Ver qué puede incluir</a>
+        </div>
+      </div>
+      <figure class="invite-sample">
+        <img src="assets/invitacion-boda.webp" width="1050" height="700" alt="Una pareja camina de la mano bajo un arco en una hacienda">
+        <figcaption class="invite-sample-card">
+          <span>Invitación de muestra</span>
+          <strong>Elena <i>&amp;</i> Mateo</strong>
+          <span>Boda · 12 de junio · 18:00</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="invite-occasions" aria-labelledby="invite-occasions-title">
+      <div class="container invite-occasions-inner">
+        <h2 id="invite-occasions-title">Para cualquier celebración</h2>
+        <ul>
+          <li>Bodas</li>
+          <li>Cumpleaños</li>
+          <li>XV años</li>
+          <li>Baby showers</li>
+          <li>Graduaciones</li>
+          <li>Bautizos</li>
+          <li>Aniversarios</li>
+          <li>Otros eventos</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="container invite-details" id="que-incluye" aria-labelledby="invite-details-title">
+      <div class="invite-details-heading">
+        <h2 id="invite-details-title">¿Qué puede incluir tu invitación?</h2>
+        <p>Elige lo que necesites para que tus invitados sepan cómo llegar, qué esperar y cómo sumarse a la celebración.</p>
+      </div>
+      <div class="invite-detail-grid">
+        <article>
+          <h3>Quién celebra y cuándo</h3>
+          <p>Nombres de las personas festejadas y anfitrionas, mensaje de bienvenida, fecha, hora e itinerario.</p>
+        </article>
+        <article>
+          <h3>Lugar y cómo llegar</h3>
+          <p>Dirección, mapa, indicaciones de estacionamiento y ubicaciones distintas para la ceremonia y la recepción, si aplica.</p>
+        </article>
+        <article>
+          <h3>Fotos, videos y música</h3>
+          <p>Galería, video de bienvenida y un enlace a tu playlist de Spotify o a la lista de música que elijas.</p>
+        </article>
+        <article>
+          <h3>Mesa de regalos</h3>
+          <p>Enlaces a tus listas de regalos y las indicaciones que quieras compartir con tus invitados.</p>
+        </article>
+        <article>
+          <h3>Confirmación de asistencia</h3>
+          <p>Respuestas por formulario o WhatsApp, con opciones para indicar acompañantes y necesidades alimentarias.</p>
+        </article>
+        <article>
+          <h3>Extras a tu medida</h3>
+          <p>Cuenta regresiva, código de vestimenta, recordatorio para el calendario, código QR o un espacio para dejar mensajes.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="invite-quote" id="cotizar-invitacion" aria-labelledby="invite-quote-title">
+      <div class="container invite-quote-inner">
+        <div class="invite-quote-copy">
+          <h2 id="invite-quote-title">Cuéntanos qué vas a celebrar.</h2>
+          <p>Dinos el tipo de evento, la fecha si ya la tienes y los detalles que te gustaría incluir. Con eso podemos prepararte una cotización.</p>
+          <a class="invite-text-link" href="https://wa.me/529618578982?text=Hola%2C%20KR.%20Me%20interesa%20una%20invitaci%C3%B3n%20digital." target="_blank" rel="noopener noreferrer">Escribir directamente por WhatsApp</a>
+        </div>
+        <form class="invite-form" id="invitation-form">
+          <label for="invite-name">Tu nombre</label>
+          <input id="invite-name" name="name" autocomplete="name" maxlength="80" required>
+          <div class="invite-form-row">
+            <div>
+              <label for="invite-event">Tipo de evento</label>
+              <select id="invite-event" name="event" required>
+                <option value="">Elige un evento</option>
+                <option>Boda</option>
+                <option>Cumpleaños</option>
+                <option>XV años</option>
+                <option>Baby shower</option>
+                <option>Graduación</option>
+                <option>Bautizo</option>
+                <option>Aniversario</option>
+                <option>Otro evento</option>
+              </select>
+            </div>
+            <div>
+              <label for="invite-date">Fecha <span>(opcional)</span></label>
+              <input type="date" id="invite-date" name="date">
+            </div>
+          </div>
+          <fieldset>
+            <legend>¿Qué te gustaría incluir? <span>(opcional)</span></legend>
+            <div class="invite-options">
+              <label><input type="checkbox" name="feature" value="Mesa de regalos"> Mesa de regalos</label>
+              <label><input type="checkbox" name="feature" value="Galería y video"> Galería y video</label>
+              <label><input type="checkbox" name="feature" value="Spotify o lista de música"> Spotify o lista de música</label>
+              <label><input type="checkbox" name="feature" value="Mapa e itinerario"> Mapa e itinerario</label>
+              <label><input type="checkbox" name="feature" value="Confirmación de asistencia"> Confirmación de asistencia</label>
+              <label><input type="checkbox" name="feature" value="Extras personalizados"> Extras personalizados</label>
+            </div>
+          </fieldset>
+          <label for="invite-notes">Detalles del evento <span>(opcional)</span></label>
+          <textarea id="invite-notes" name="notes" rows="3" maxlength="1000" placeholder="Por ejemplo, quién celebra, dónde será y qué estilo te gusta"></textarea>
+          <button class="button invite-button" type="submit">Preparar mensaje de cotización</button>
+          <p id="invitation-status" class="invite-status" role="status"></p>
+          <div class="invite-preview" id="invitation-preview" hidden>
+            <h3>Tu mensaje para KR</h3>
+            <p id="invitation-message"></p>
+            <a class="button invite-button" id="invitation-whatsapp" target="_blank" rel="noopener noreferrer">Abrir WhatsApp con mi mensaje</a>
+          </div>
+          <noscript><p>Usa el enlace directo de WhatsApp para solicitar tu cotización.</p></noscript>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="invite-footer">
+    <div class="container invite-footer-inner">
+      <a class="invite-brand" href="invitaciones.html"><strong>KR</strong><span>Invitaciones</span></a>
+      <a href="index.html" class="invite-text-link">Volver a Proyectos a medida</a>
+    </div>
+  </footer>
+</body>
+</html>
