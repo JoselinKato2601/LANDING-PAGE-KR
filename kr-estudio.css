@@ -84,3 +84,56 @@
   .branch-ticket { padding:8px; min-width:105px; right:9px; }
   .plastics-stack { width:33%; right:10px; }
 }
+
+.header-actions {
+  display:flex;
+  flex:none;
+  align-items:center;
+  gap:10px;
+}
+.header-actions .menu-button { flex:none; }
+.invite-project-link {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  min-height:48px;
+  padding:6px 12px;
+  border:1px solid #dfbfb1;
+  border-radius:7px;
+  background:#faf0ea;
+  color:#532e2a;
+  line-height:1.25;
+  transition:background .2s,border-color .2s;
+}
+.invite-project-link:hover {
+  border-color:#bb8374;
+  background:#f4e1d8;
+}
+.invite-project-link strong,.invite-project-link small { display:block; }
+.invite-project-link strong { font-size:.875rem; font-weight:800; }
+.invite-project-link small { margin-top:3px; color:#75483f; font-size:.75rem; }
+.invite-project-icon {
+  position:relative;
+  flex:none;
+  width:19px;
+  height:14px;
+  border:1.5px solid #875448;
+  border-radius:3px;
+}
+.invite-project-icon::after {
+  content:'';
+  position:absolute;
+  top:-2px;
+  left:4px;
+  width:8px;
+  height:8px;
+  border:solid #875448;
+  border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg);
+}
+@media(max-width:540px) {
+  .header-inner { gap:10px; }
+  .header-inner .logo-description { display:none; }
+  .header-actions { gap:8px; }
+  .invite-project-link { padding-inline:9px; gap:7px; }
+}
