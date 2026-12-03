@@ -8,16 +8,6 @@
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&navigation.classList.contains('is-open')){closeMenu();menuButton.focus();}});
   matchMedia('(min-width:901px)').addEventListener('change',event=>{if(event.matches)closeMenu();});
 
-  document.querySelectorAll('[data-interest]').forEach(link => link.addEventListener('click',() => {
-    const field = document.getElementById('contact-service');
-    field.value = link.dataset.interest;
-    field.dispatchEvent(new Event('change',{bubbles:true}));
-  }));
-  document.querySelectorAll('[data-plan]').forEach(link => link.addEventListener('click',() => {
-    const field = document.getElementById('contact-plan');
-    field.value = link.dataset.plan;
-    field.dispatchEvent(new Event('change',{bubbles:true}));
-  }));
   document.querySelectorAll('.service').forEach(detail=>detail.addEventListener('toggle',()=>{if(detail.open)document.querySelectorAll('.service').forEach(other=>{if(other!==detail)other.open=false;});}));
 
   const filters=[...document.querySelectorAll('[data-filter]')],examples=[...document.querySelectorAll('.example')];
@@ -43,6 +33,54 @@
   const preview = document.getElementById('quote-preview');
   const quoteLink = document.getElementById('quote-whatsapp');
   const feedback = document.getElementById('contact-feedback');
+  const featureInputs = [...form.querySelectorAll('input[name="feature"]')];
+  const featureCount = document.getElementById('quote-feature-count');
+  const suggestedFeatures = new Set();
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function updateFeatureCount() {
+    const count = featureInputs.filter(input => input.checked).length;
+    featureCount.textContent = count === 0 ? 'Opcional' : count === 1 ? '1 elegida' : `${count} elegidas`;
+  }
+
+  function selectSuggestedFeatures(keys) {
+    for (const input of suggestedFeatures) input.checked = false;
+    suggestedFeatures.clear();
+    const related = featureInputs.filter(input => keys.includes(input.dataset.feature));
+    for (const input of related) {
+      if (input.checked) continue;
+      input.checked = true;
+      suggestedFeatures.add(input);
+    }
+    updateFeatureCount();
+    return related.length;
+  }
+
+  function applyQuoteShortcut(event) {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const {plan,interest,features = ''} = event.currentTarget.dataset;
+    const field = plan ? form.elements.plan : form.elements.service;
+    const option = [...field.options].find(candidate => candidate.value === (plan || interest));
+    if (!option) return;
+    event.preventDefault();
+    field.value = option.value;
+    const count = plan ? 0 : selectSuggestedFeatures(features.split(' ').filter(Boolean));
+    const note = document.getElementById(`${field.id}-selection`);
+    const related = count === 1 ? ' También quedó marcada una función.' : count ? ` También quedaron marcadas ${count} funciones.` : '';
+    note.hidden = false;
+    note.textContent = `Seleccionamos «${option.textContent}».${related} Puedes cambiarlo.`;
+    field.setAttribute('aria-describedby',note.id);
+    resetPreview();
+    const anchor = event.currentTarget.hash;
+    if (location.hash !== anchor) history.pushState(null,'',anchor);
+    field.focus({preventScroll:true});
+    field.closest('.quote-field').scrollIntoView({block:'center',behavior:reduceMotion.matches ? 'instant' : 'smooth'});
+  }
+
+  document.querySelectorAll('a[data-interest],a[data-plan]').forEach(link => link.addEventListener('click',applyQuoteShortcut));
+  updateFeatureCount();
+  window.addEventListener('pageshow',updateFeatureCount);
+
   function resetPreview() {
     if (!preview.hidden) {
       preview.hidden = true;
@@ -51,7 +89,17 @@
     }
   }
   form.addEventListener('input',resetPreview);
-  form.addEventListener('change',resetPreview);
+  form.addEventListener('change',event => {
+    const field = event.target;
+    if (featureInputs.includes(field)) {
+      suggestedFeatures.delete(field);
+      updateFeatureCount();
+    } else if (field === form.elements.service || field === form.elements.plan) {
+      document.getElementById(`${field.id}-selection`).hidden = true;
+      field.removeAttribute('aria-describedby');
+    }
+    resetPreview();
+  });
   form.addEventListener('submit',event => {
     event.preventDefault();
     const data = new FormData(form);
@@ -67,7 +115,7 @@
       `Hola, equipo de KR. Soy ${name} y me gustaría solicitar una cotización.`,
       `Me interesa: ${data.get('service')}.`,
       `Dónde lo usaré: ${data.get('use')}.`,
-      `Forma de pago: ${form.elements.plan.selectedOptions[0].textContent}.`,
+      data.get('plan') ? `Prefiero el ${form.elements.plan.selectedOptions[0].textContent.toLowerCase()}.` : '',
       features.length ? `Funciones: ${features.join(', ')}.` : '',
       '', message
     ].filter((line,index,lines) => line || index === lines.length - 2).join('\n');
@@ -77,7 +125,6 @@
     feedback.textContent = 'Tu mensaje está listo para revisar.';
     quoteLink.focus();
   });
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   if ('IntersectionObserver' in window && !reduceMotion.matches) {
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
