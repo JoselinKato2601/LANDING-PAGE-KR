@@ -18,8 +18,8 @@
       gifts:['El mejor regalo es que nos acompañes. Si quieres apoyarnos, habrá una caja de sobres junto al libro de firmas.','Aportación para nuestra luna de miel'],
       playlist:piano,
       designs:[
-        {id:'boda-hacienda', name:'Hacienda de olivos', style:'Romántica · Portada fotográfica', alt:'Arco de hacienda enmarcado con flores blancas y olivos', colors:['#f8f5e9','#30382a','#4c623b','#e7ebd9','#243021']},
-        {id:'boda-luna', name:'Luna de plata', style:'Editorial · Azul de noche', alt:'Cena de boda en terraza con velas y luz azul', colors:['#f2f4fa','#1c2940','#344d83','#e0e6f4','#242f4c']}
+        {id:'boda-hacienda', name:'Hacienda de olivos', style:'Retrato en arco · Verde olivo', alt:'Arco de hacienda enmarcado con flores blancas y olivos', colors:['#f8f5e9','#30382a','#4c623b','#e7ebd9','#243021']},
+        {id:'boda-luna', name:'Luna de plata', style:'Portada panorámica · Azul de noche', alt:'Cena de boda en terraza con velas y luz azul', colors:['#121923','#eceef8','#d1ddff','#222e43','#242f4c']}
       ]
     },
     {
@@ -33,8 +33,8 @@
       gifts:['Con verte me basta. Si quieres traer algo, deja una nota con un recuerdo que quieras que conserve.','Tarjeta con un recuerdo'],
       playlist:pop,
       designs:[
-        {id:'cumple-mandarina',name:'Fiesta mandarina',style:'Colorida · Luz de tarde',alt:'Pastel de cumpleaños con velas y detalles mandarina',colors:['#fff5e8','#492919','#9d4023','#fce3ca','#5b2e20']},
-        {id:'cumple-disco',name:'Disco azul',style:'Contemporánea · Fiesta nocturna',alt:'Mesa de cumpleaños con bola disco y globos azules',colors:['#f4f3fd','#29233c','#493a88','#e6def8','#232344']}
+        {id:'cumple-mandarina',name:'Fiesta mandarina',style:'Cartel festivo · Papaya',alt:'Pastel de cumpleaños con velas y detalles mandarina',colors:['#fff5e8','#492919','#9d4023','#fce3ca','#5b2e20']},
+        {id:'cumple-disco',name:'Disco azul',style:'Boleto de entrada · Índigo',alt:'Mesa de cumpleaños con bola disco y globos azules',colors:['#181338','#f6efff','#e6d7ff','#2b2355','#232344']}
       ]
     },
     {
@@ -48,8 +48,8 @@
       gifts:['Si quieres traer un detalle, habrá una mesa de regalos y un buzón para cartas.','Un libro favorito con dedicatoria'],
       playlist:pop,
       designs:[
-        {id:'xv-jacaranda',name:'Luz de jacaranda',style:'Delicada · Lila y lavanda',alt:'Recepción de quinceaños con lámpara y flores lilas',colors:['#f9f5fc','#392b48','#69447f','#eee1f4','#30203f']},
-        {id:'xv-frambuesa',name:'Noche frambuesa',style:'Editorial · Rosa intenso',alt:'Mesa de quinceaños con ranúnculos, listones y satén carmesí',colors:['#fff2f4','#4b2431','#963858','#f9dde5','#4a2433']}
+        {id:'xv-jacaranda',name:'Luz de jacaranda',style:'Retrato escultórico · Lila',alt:'Recepción de quinceaños con lámpara y flores lilas',colors:['#f9f5fc','#392b48','#69447f','#eee1f4','#30203f']},
+        {id:'xv-frambuesa',name:'Noche frambuesa',style:'Cartel tipográfico · Frambuesa',alt:'Mesa de quinceaños con ranúnculos, listones y satén carmesí',colors:['#451c2b','#fff1ee','#ffd9dd','#622639','#4a2433']}
       ]
     },
     {
@@ -63,8 +63,8 @@
       gifts:['Tu compañía es suficiente. Si te nace traer un detalle, estos artículos nos ayudarían a preparar su llegada.','Pañales talla 2, toallitas sin fragancia o un cuento'],
       playlist:piano,
       designs:[
-        {id:'baby-girasol',name:'Brunch de girasoles',style:'Cálida · Amarillo mantequilla',alt:'Mesa de baby shower con flores amarillas y detalles de algodón',colors:['#fffae7','#392f1c','#7c581e','#f5e9ba','#493b1e']},
-        {id:'baby-nube',name:'Una nube azul',style:'Ligera · Azul cielo',alt:'Botitas de bebé junto a flores claras y globos en tonos azules',colors:['#f1f8fc','#22394d','#39617e','#dfeef6','#294557']}
+        {id:'baby-girasol',name:'Brunch de girasoles',style:'Postal impresa · Amarillo mantequilla',alt:'Mesa de baby shower con flores amarillas y detalles de algodón',colors:['#fffae7','#392f1c','#7c581e','#f5e9ba','#493b1e']},
+        {id:'baby-nube',name:'Una nube azul',style:'Retrato circular · Azul cielo',alt:'Botitas de bebé junto a flores claras y globos en tonos azules',colors:['#f1f8fc','#22394d','#39617e','#dfeef6','#294557']}
       ]
     },
     {
@@ -78,8 +78,8 @@
       gifts:['Gracias por acompañarme en este logro. Si quieres dejar un detalle, habrá un espacio para mensajes al final de la ceremonia.','Mensaje para la siguiente etapa'],
       playlist:pop,
       designs:[
-        {id:'graduacion-aula',name:'Aula dorada',style:'Clásica · Crema y dorado',alt:'Birrete negro y diploma sobre piedra clara',colors:['#fbf6e9','#302a21','#745327','#eee2c8','#382e22']},
-        {id:'graduacion-media-noche',name:'Después del aplauso',style:'Nocturna · Índigo y violeta',alt:'Birrete con borla violeta y luces de un banquete nocturno',colors:['#f1f1fc','#282443','#583a86','#e7def8','#262341']}
+        {id:'graduacion-aula',name:'Aula dorada',style:'Formato de diploma · Crema y dorado',alt:'Birrete negro y diploma sobre piedra clara',colors:['#fbf6e9','#302a21','#745327','#eee2c8','#382e22']},
+        {id:'graduacion-media-noche',name:'Después del aplauso',style:'Programa de gala · Violeta',alt:'Birrete con borla violeta y luces de un banquete nocturno',colors:['#201b35','#f5eeff','#e4d0ff','#322347','#262341']}
       ]
     },
     {
@@ -96,8 +96,8 @@
       gifts:['Tu presencia es el mejor detalle. Si quieres, puedes escribirle un mensaje a Sofía para que lo lea cuando crezca.','Carta para Sofía'],
       playlist:piano,
       designs:[
-        {id:'bautizo-marfil',name:'Luz de marfil',style:'Clásica · Marfil y piedra',alt:'Vela de bautizo, flores blancas y tela bordada',colors:['#fbf8ee','#3a3428','#6b614a','#ece7d8','#3b352b']},
-        {id:'bautizo-azul',name:'Cielo sereno',style:'Editorial · Azul suave',alt:'Vela clara y flores azul pálido junto a una ventana iluminada',colors:['#f2f7fb','#263746','#46647c','#ddeaf3','#2b4053']}
+        {id:'bautizo-marfil',name:'Luz de marfil',style:'Foto en arco · Marfil',alt:'Vela de bautizo, flores blancas y tela bordada',colors:['#fbf8ee','#3a3428','#6b614a','#ece7d8','#3b352b']},
+        {id:'bautizo-azul',name:'Cielo sereno',style:'Álbum de fotos · Azul suave',alt:'Vela clara y flores azul pálido junto a una ventana iluminada',colors:['#f2f7fb','#263746','#46647c','#ddeaf3','#2b4053']}
       ]
     },
     {
@@ -111,8 +111,8 @@
       gifts:['Acompáñanos con una anécdota o una foto. Juntaremos todos los recuerdos en un álbum.','Una foto o un recuerdo por escrito'],
       playlist:piano,
       designs:[
-        {id:'aniversario-rosas',name:'Rosas y vino',style:'Íntima · Vino y velas',alt:'Dos lugares en una cena a la luz de las velas con rosas',colors:['#fbf1ee','#45262a','#873e52','#f2dfe2','#402530']},
-        {id:'aniversario-patio',name:'Una tarde juntos',style:'Natural · Oliva y terracota',alt:'Cena de aniversario en un patio con flores al atardecer',colors:['#fbf5e7','#3c3827','#6a6337','#eeead0','#443c28']}
+        {id:'aniversario-rosas',name:'Rosas y vino',style:'Retrato en disco · Vino',alt:'Dos lugares en una cena a la luz de las velas con rosas',colors:['#321b22','#ffefec','#ffd6cf','#542732','#402530']},
+        {id:'aniversario-patio',name:'Una tarde juntos',style:'Diario ilustrado · Oliva',alt:'Cena de aniversario en un patio con flores al atardecer',colors:['#fbf5e7','#3c3827','#6a6337','#eeead0','#443c28']}
       ]
     },
     {
@@ -126,8 +126,8 @@
       gifts:['Si quieres dejar un detalle, tendremos un cuaderno para mensajes y sugerencias.','Mensaje de inauguración'],
       playlist:pop,
       designs:[
-        {id:'otros-estudio',name:'Puertas abiertas',style:'Minimalista · Verde estudio',alt:'Galería clara con listón verde y sombras de plantas',colors:['#f5f5eb','#27362a','#38664d','#e1ebdc','#264233']},
-        {id:'otros-familia',name:'Domingo en familia',style:'Cercana · Jardín y mostaza',alt:'Mesa de picnic con gingham verde, limones y margaritas',colors:['#fff8e6','#3f3823','#705821','#f3e6b7','#453d24'],
+        {id:'otros-estudio',name:'Puertas abiertas',style:'Cartel de galería · Verde estudio',alt:'Galería clara con listón verde y sombras de plantas',colors:['#f5f5eb','#27362a','#38664d','#e1ebdc','#264233']},
+        {id:'otros-familia',name:'Domingo en familia',style:'Invitación de picnic · Mostaza',alt:'Mesa de picnic con gingham verde, limones y margaritas',colors:['#fff8e6','#3f3823','#705821','#f3e6b7','#453d24'],
           eventOverrides:{
             names:'Familia Reyes', hosts:'Las familias Reyes y Aguilar',
             welcome:'Hace tiempo que no coincidimos todos. Trae algo para compartir y pasemos el domingo en el jardín.',
@@ -142,10 +142,28 @@
   ];
 
   // Cada evento puede definir albumUrl, giftLinks y replyUrl con los enlaces que comparta el anfitrión.
-  const templates = data.flatMap(({designs,...base}) => designs.map((design,index) => ({
+  const artDirection = {
+    'boda-hacienda': ['arch','ribbon','hvem','E & M'],
+    'boda-luna': ['cinema','timecode','hvme','E / M'],
+    'cumple-mandarina': ['sunburst','orbit','hemv','30'],
+    'cumple-disco': ['ticket','stencil','ehmv','30'],
+    'xv-jacaranda': ['duet','pearls','hvem','XV'],
+    'xv-frambuesa': ['poster','stack','ehvm','15'],
+    'baby-girasol': ['postcard','ribbon','hvme','E'],
+    'baby-nube': ['orbit','orbit','hmve','E'],
+    'graduacion-aula': ['diploma','ribbon','ehvm','2027'],
+    'graduacion-media-noche': ['program','timecode','evhm','27'],
+    'bautizo-marfil': ['chapel','pearls','hvem','S'],
+    'bautizo-azul': ['album','stack','hmve','S'],
+    'aniversario-rosas': ['vinyl','orbit','hmev','25'],
+    'aniversario-patio': ['journal','ribbon','hvem','XXV'],
+    'otros-estudio': ['gallery','stencil','evhm','N'],
+    'otros-familia': ['picnic','pearls','vhem','R']
+  };
+  const templates = data.flatMap(({designs,...base}) => designs.map(design => ({
     ...design,
     event:{...base,...design.eventOverrides},
-    layout:index===0 ? 'cover' : 'editorial',
+    art:artDirection[design.id],
     image:`assets/eventos/${design.id}.webp`,
     gallery:designs.map(photo=>({src:`assets/eventos/${photo.id}.webp`,alt:photo.alt})),
     clip:`assets/eventos/${base.id}.mp4`
