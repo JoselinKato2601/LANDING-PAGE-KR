@@ -57,6 +57,7 @@
 .template-card-copy p { margin-bottom:7px; color:var(--invite-muted); font-size:.84rem; line-height:1.5; }
 .template-open { display:inline-flex; align-items:center; gap:8px; min-height:44px; margin-top:auto; color:var(--invite-wine); font-size:.85rem; font-weight:800; }
 .template-open::after { content:'↗'; display:grid; place-items:center; width:30px; height:30px; border:1px solid #d3a9a0; border-radius:50%; font-size:1rem; transition:color .22s,background .22s,transform .3s; }
+.template-card:has(:is([data-art="arch"],[data-art="cinema"],[data-art="ticket"],[data-art="poster"],[data-art="postcard"],[data-art="diploma"],[data-art="program"],[data-art="chapel"],[data-art="album"],[data-art="journal"],[data-art="gallery"])) .template-open::after { border-radius:2px; }
 .template-open:hover::after,.template-open:focus-visible::after { background:var(--invite-wine); color:#fffaf5; transform:rotate(10deg); }
 .template-open:hover,.template-open:focus-visible { text-decoration:underline; text-underline-offset:4px; }
 .invite-form .invite-chosen { margin:0 0 15px; padding:8px 10px; border-inline-start:3px solid #aa6e69; background:#f8eeea; color:var(--invite-wine); font-size:.9rem; }
@@ -204,7 +205,6 @@ html:has(.event-page) { scroll-padding-top:94px; }
 @media(max-width:530px) {
   html:has(.invitation-page) { scroll-padding-top:112px; }
   .invitation-page .invite-nav { gap:3px 10px; }
-  .event-toolbar span { order:3; width:100%; text-align:center; }
 
   .event-navigation { gap:3px 14px; }
   .event-toolbar .event-template-quote { padding-inline:8px; }

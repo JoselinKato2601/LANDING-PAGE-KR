@@ -61,9 +61,8 @@
   const play = icon('M9 5l11 7-11 7z');
   const stop = icon('M7 7h10v10H7z');
   const ornament = `<span class="event-action-mark">${icon(emblems[composition])}</span>`;
-  const arrowMark = `<span class="event-action-mark">${arrow}</span>`;
   document.getElementById('template-compare').insertAdjacentHTML('beforeend', icon('M4 8h15m-4-4 4 4-4 4m5 4H5m4-4-4 4 4 4'));
-  document.getElementById('template-quote').insertAdjacentHTML('beforeend', arrowMark);
+  document.getElementById('template-quote').insertAdjacentHTML('beforeend', arrow);
 
   function httpsUrl(value) {
     try {
@@ -81,6 +80,10 @@
   const spotify = event.playlist;
   const spotifyUrl = `https://open.spotify.com/playlist/${spotify.id}`;
   const moreSedes = event.locations.length > 1;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const schedulePhotos = [{src:image},...gallery.filter(item=>item.src!==image)];
+  const down = icon('M12 4v16m-6-6 6 6 6-6');
+  const venueName = event.locations[0].name.split(' · ').at(-1);
 
   main.innerHTML = `
     <section class="event-hero event-container" aria-labelledby="event-title">
@@ -91,8 +94,9 @@
       <span class="event-emblem" aria-hidden="true">${monogram}</span>
       <div class="event-hero-copy">
         <p class="event-kicker">${event.label}</p>
-        <h1 id="event-title">${event.names}</h1>
+        <div class="event-title-frame"><h1 id="event-title">${event.names}</h1></div>
         <p class="event-date"><time datetime="${event.starts}">${day} · ${hour} h</time></p>
+        <p class="event-hero-venue">${venueName}</p>
         <p class="event-date-stamp" aria-hidden="true"><b>${calendarDay}</b> <span>${calendarMonth}<br>${hour} h</span></p>
         <div class="event-actions">
           <a class="event-button event-accept" href="#asistencia">${ornament}<span>Confirmar asistencia</span></a>
@@ -100,6 +104,7 @@
         </div>
         <button type="button" class="event-motion" id="toggle-cover" aria-pressed="false">${play}<span>Ver portada con video</span></button><p class="visually-hidden" id="cover-status" role="status"></p>
       </div>
+      <a class="event-next-section" href="#${chapters[sequence[0]][0]}">Ver detalles ${down}</a>
     </section>
 
     <nav class="event-container event-navigation" aria-label="Secciones de la invitación">
@@ -124,14 +129,25 @@
 
     <div class="event-band" data-chapter="e">
       <section class="event-container event-section event-agenda" id="itinerario" aria-labelledby="agenda-heading">
-        <div>
+        <header class="event-agenda-heading">
           <h2 id="agenda-heading">Así será el día</h2>
           <p class="event-section-subtitle"><time datetime="${event.starts}">${day}</time></p>
-          <div class="event-panel event-dress"><h3>Vestimenta</h3><p><strong>${event.dress[0]}</strong></p><p>${event.dress[1]}</p></div>
-        </div>
-        <ol class="event-timeline">
-          ${event.schedule.map(([time,title,detail])=>`<li><time datetime="${time}">${time}</time><div><h3>${title}</h3><p>${detail}</p></div></li>`).join('')}
+        </header>
+        <figure class="event-agenda-scene" aria-hidden="true">
+          <div class="event-scene-photos">
+            ${schedulePhotos.map(({src},i)=>`<img src="${src}" width="640" height="640" alt="" loading="lazy"${i===0?' class="is-current"':''}>`).join('')}
+          </div>
+          <figcaption><span id="scene-hour">${event.schedule[0][0]} h</span><span id="scene-title">${event.schedule[0][1]}</span></figcaption>
+        </figure>
+        <ol class="event-timeline" aria-label="Actividades del evento">
+          ${event.schedule.map(([time,title,detail],i)=>`<li>
+            <button type="button" class="event-program-stop" data-stop="${i}" aria-pressed="${i===0}">
+              <time datetime="${time}">${time} h</time><span class="event-stop-name">${title}</span>${arrow}
+            </button>
+            <p>${detail}</p>
+          </li>`).join('')}
         </ol>
+        <div class="event-panel event-dress"><h3>Vestimenta</h3><p><strong>${event.dress[0]}</strong></p><p>${event.dress[1]}</p></div>
       </section>
     </div>
 
@@ -205,7 +221,33 @@
   const endSection = main.querySelector('.event-end');
   endSection.before(...[...sequence].map(key=>main.querySelector(`[data-chapter="${key}"]`)));
 
-  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const program = main.querySelector('.event-timeline');
+  const stops = [...program.querySelectorAll('[data-stop]')];
+  const sceneImages = [...main.querySelectorAll('.event-scene-photos img')];
+  const sceneHour = document.getElementById('scene-hour');
+  const sceneTitle = document.getElementById('scene-title');
+  const programScene = main.querySelector('.event-agenda-scene');
+  let selectedStop = 0;
+  function selectStop(index) {
+    if (selectedStop===index) return;
+    selectedStop = index;
+    programScene.dataset.moment = String(index);
+    const [time,title] = event.schedule[index];
+    stops.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+    sceneImages.forEach((photo,i)=>photo.classList.toggle('is-current',i===index%sceneImages.length));
+    sceneHour.textContent = `${time} h`;
+    sceneTitle.textContent = title;
+    if (!reducedMotion.matches && sceneTitle.animate) {
+      sceneTitle.getAnimations().forEach(animation=>animation.cancel());
+      sceneTitle.animate([{opacity:.45,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:290,easing:'ease-out'});
+    }
+  }
+  program.addEventListener('click',event=>{
+    const button = event.target.closest('[data-stop]');
+    if (button) selectStop(Number(button.dataset.stop));
+  });
+
+  if ('IntersectionObserver' in window && !reducedMotion.matches) {
     const entrance = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
@@ -213,7 +255,7 @@
         entrance.unobserve(entry.target);
       }
     }, {rootMargin:'0px 0px -12% 0px'});
-    for (const element of main.querySelectorAll('.event-section h2, .event-timeline li, .event-countdown, .event-gallery > *')) {
+    for (const element of main.querySelectorAll('.event-section h2, .event-timeline li, .event-agenda-scene, .event-countdown, .event-gallery > *')) {
       entrance.observe(element);
     }
   }
@@ -286,6 +328,10 @@
   let galleryTrigger;
   let photoGesture;
   const galleryPreview = document.getElementById('gallery-preview');
+  galleryPreview.addEventListener('load',()=>{
+    if (reducedMotion.matches || !dialog.open || !galleryPreview.animate) return;
+    galleryPreview.animate([{opacity:.55,scale:.985},{opacity:1,scale:1}],{duration:420,easing:'ease-out'});
+  });
   function showPhoto(next) {
     photoIndex = (next+gallery.length)%gallery.length;
     const item = gallery[photoIndex];
@@ -332,6 +378,7 @@
   motion?.addEventListener('click', async () => {
     if (motion.getAttribute('aria-pressed')==='true') {
       heroVideo.pause();
+      heroVideo.classList.remove('is-playing');
       heroVideo.hidden = true;
       motion.setAttribute('aria-pressed','false');
       motion.innerHTML = `${play}<span>Ver portada con video</span>`;
@@ -343,6 +390,7 @@
       heroVideo.muted = true;
       heroVideo.hidden = false;
       await heroVideo.play();
+      heroVideo.classList.add('is-playing');
       motion.setAttribute('aria-pressed','true');
       motion.innerHTML = `${stop}<span>Volver a la foto</span>`;
     } catch {
