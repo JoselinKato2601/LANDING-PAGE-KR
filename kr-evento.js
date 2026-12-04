@@ -10,23 +10,60 @@
     return;
   }
 
-  const {event,image,gallery,clip,layout} = template;
+  const {event,image,gallery,clip,art} = template;
+  const [composition,clock,sequence,monogram] = art;
+  const companion = templates.find(item=>item.event.id===event.id && item.id!==template.id);
+  const compareUrl = `invitacion.html?plantilla=${companion.id}`;
+  const chapters = {h:['anfitriones','Anfitriones'],e:['itinerario','Itinerario'],v:['ubicacion','Ubicación'],m:['recuerdos','Fotos y música']};
   const start = new Date(event.starts);
   const end = new Date(start.getTime() + event.duration * 60000);
   const zone = 'America/Mexico_City';
   const fullDate = new Intl.DateTimeFormat('es-MX',{dateStyle:'full',timeZone:zone}).format(start);
   const day = fullDate[0].toUpperCase() + fullDate.slice(1);
   const hour = new Intl.DateTimeFormat('es-MX',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:zone}).format(start);
+  const dateParts = new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',timeZone:zone}).formatToParts(start);
+  const calendarDay = dateParts.find(part=>part.type==='day').value;
+  const calendarMonth = dateParts.find(part=>part.type==='month').value;
   const quoteUrl = `invitaciones.html?plantilla=${template.id}#cotizar-invitacion`;
   const catalogUrl = `invitaciones.html?evento=${event.id}#plantillas`;
   const newTab = 'target="_blank" rel="noopener noreferrer"';
   const [paper,ink,accent,soft,cover] = template.colors;
   const variables = {'--event-paper':paper,'--event-ink':ink,'--event-accent':accent,'--event-soft':soft,'--event-cover':cover};
   for (const [name,value] of Object.entries(variables)) document.body.style.setProperty(name,value);
-  document.body.classList.add(`event-${layout}`);
+  document.body.dataset.design = template.id;
+  document.body.classList.add(`composition-${composition}`,`clock-${clock}`);
   document.title = `${event.names} · ${template.name} | KR Invitaciones`;
   document.getElementById('template-quote').href = quoteUrl;
+  document.getElementById('template-compare').href = compareUrl;
   document.querySelector('.event-back').href = catalogUrl;
+
+  const emblems = {
+    arch:'M4 20c7-2 11-7 15-15M11 16c-1-3-1-6 2-8 2 3 1 5-2 8ZM14 13c2-4 5-4 8-3-1 3-4 4-8 3ZM5 20c-2-3-1-6 2-8 2 3 1 5-2 8Z',
+    cinema:'M3 8h18v12H3zM3 8l-1-4 17-3 1 4-17 3M7 3l3 4m3-5 3 4M10 11l5 3-5 3z',
+    sunburst:'M12 2l2.6 6.2 6.9-2-3 6.4 3.3 6-6.8-.9L12 23l-3-5.3-6.8.9 3.3-6-3-6.4 6.9 2Z',
+    ticket:'M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6V5ZM15 5v2m0 3v4m0 3v2',
+    duet:'M12 2c0 5 2 8 7 10-5 2-7 5-7 10 0-5-2-8-7-10 5-2 7-5 7-10Z',
+    poster:'M4 3l7 18m0-18L4 21M15 3l3 18 3-18',
+    postcard:'M3 6h18v12H3zM3 6l9 7 9-7',
+    orbit:'M8 18H6a4 4 0 1 1 1-7.9A5 5 0 0 1 17 9a4.5 4.5 0 0 1 1 9H8Z',
+    diploma:'m2 9 10-5 10 5-10 5L2 9Zm4 2v5c4 3 8 3 12 0v-5m4-2v5',
+    program:'M3 4h18v16H3zM7 8h10m-10 4h10m-10 4h5',
+    chapel:'M5 21V10a7 7 0 0 1 14 0v11H5ZM12 9v8m-3-5h6',
+    album:'M5 3h16v16H5zM3 7v15h15M6 16l4-5 3 3 2-2 5 5',
+    vinyl:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-7a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6-3a6 6 0 0 1 6-6m6 6a6 6 0 0 1-6 6',
+    journal:'m4 15 12-12 5 5L9 20l-6 1 1-6Zm9-9 5 5M4 15l5 5',
+    gallery:'M3 5h18v14H3zM7 8h10v8H7z',
+    picnic:'M4 10h16l-2 10H6L4 10Zm4 0 3-6m5 6-3-6m-4 10v3m6-3v3'
+  };
+  const icon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  const pin = icon('M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 0 1 16 0Zm-8 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z');
+  const arrow = icon('M5 12h14m-6-6 6 6-6 6');
+  const play = icon('M9 5l11 7-11 7z');
+  const stop = icon('M7 7h10v10H7z');
+  const ornament = `<span class="event-action-mark">${icon(emblems[composition])}</span>`;
+  const arrowMark = `<span class="event-action-mark">${arrow}</span>`;
+  document.getElementById('template-compare').insertAdjacentHTML('beforeend', icon('M4 8h15m-4-4 4 4-4 4m5 4H5m4-4-4 4 4 4'));
+  document.getElementById('template-quote').insertAdjacentHTML('beforeend', arrowMark);
 
   function httpsUrl(value) {
     try {
@@ -49,25 +86,27 @@
     <section class="event-hero event-container" aria-labelledby="event-title">
       <div class="event-visual">
         <img src="${image}" alt="${template.alt}" width="640" height="640" fetchpriority="high">
-        ${layout==='cover' ? '<video id="hero-video" muted playsinline loop preload="none" aria-hidden="true" hidden></video>' : ''}
+        <video id="hero-video" muted playsinline loop preload="none" aria-hidden="true" hidden></video>
       </div>
+      <span class="event-emblem" aria-hidden="true">${monogram}</span>
       <div class="event-hero-copy">
         <p class="event-kicker">${event.label}</p>
         <h1 id="event-title">${event.names}</h1>
         <p class="event-date"><time datetime="${event.starts}">${day} · ${hour} h</time></p>
+        <p class="event-date-stamp" aria-hidden="true"><b>${calendarDay}</b> <span>${calendarMonth}<br>${hour} h</span></p>
         <div class="event-actions">
-          <a class="event-button" href="#asistencia">Confirmar asistencia</a>
-          <a class="event-button event-secondary" href="#ubicacion">Ver ubicación</a>
+          <a class="event-button event-accept" href="#asistencia">${ornament}<span>Confirmar asistencia</span></a>
+          <a class="event-button event-secondary event-go" href="#ubicacion">${pin}<span>Ver ubicación</span></a>
         </div>
-        ${layout==='cover' ? '<button type="button" class="event-motion" id="toggle-cover" aria-pressed="false">Ver portada con video</button><p class="visually-hidden" id="cover-status" role="status"></p>' : ''}
+        <button type="button" class="event-motion" id="toggle-cover" aria-pressed="false">${play}<span>Ver portada con video</span></button><p class="visually-hidden" id="cover-status" role="status"></p>
       </div>
     </section>
 
     <nav class="event-container event-navigation" aria-label="Secciones de la invitación">
-      <a href="#anfitriones">Anfitriones</a><a href="#itinerario">Itinerario</a><a href="#ubicacion">Ubicación</a><a href="#recuerdos">Fotos y música</a><a href="#regalos">Regalos</a>
+      ${[...sequence].map(key=>`<a href="#${chapters[key][0]}">${chapters[key][1]}</a>`).join('')}<a href="#regalos">Regalos</a>
     </nav>
 
-    <section class="event-container event-section event-intro" id="anfitriones" aria-labelledby="host-heading">
+    <section class="event-container event-section event-intro" id="anfitriones" data-chapter="h" aria-labelledby="host-heading">
       <div>
         <p class="event-kicker">Anfitriones</p>
         <h2 id="host-heading">Nos dará gusto verte</h2>
@@ -83,7 +122,7 @@
       </aside>
     </section>
 
-    <div class="event-band">
+    <div class="event-band" data-chapter="e">
       <section class="event-container event-section event-agenda" id="itinerario" aria-labelledby="agenda-heading">
         <div>
           <h2 id="agenda-heading">Así será el día</h2>
@@ -96,7 +135,7 @@
       </section>
     </div>
 
-    <section class="event-container event-section" id="ubicacion" aria-labelledby="location-heading">
+    <section class="event-container event-section" id="ubicacion" data-chapter="v" aria-labelledby="location-heading">
       <h2 id="location-heading">Dónde nos vemos</h2>
       ${moreSedes ? `<div class="event-actions event-venue-switch" role="group" aria-label="Ubicaciones del evento">${event.locations.map((place,i)=>`<button class="event-button event-secondary" type="button" data-venue="${i}" aria-pressed="false">${place.name.split(' · ')[0]}</button>`).join('')}</div>` : ''}
       <div class="event-map-layout">
@@ -105,14 +144,14 @@
             <h3 id="venue-name"></h3><p id="venue-address"></p><p id="venue-access"></p>
           </div>
           <p class="event-meta">Coordenadas <span id="venue-coordinates"></span></p>
-          <a class="event-button" id="directions" ${newTab}>Cómo llegar en Google Maps</a>
+          <a class="event-button" id="directions" ${newTab}>${pin} Cómo llegar en Google Maps</a>
           <p class="event-meta">La ubicación del mapa es una referencia de muestra.</p>
         </div>
         <iframe class="event-map" id="venue-map" title="Mapa de la ubicación" loading="lazy" referrerpolicy="no-referrer"></iframe>
       </div>
     </section>
 
-    <div class="event-band">
+    <div class="event-band" data-chapter="m">
       <section class="event-container event-section" id="recuerdos" aria-labelledby="media-heading">
         <h2 id="media-heading">Fotos, video y música</h2>
         <div class="event-gallery">
@@ -146,7 +185,7 @@
         <h2>Mesa de regalos</h2><p>${event.gifts[0]}</p>
         <details><summary>Ver sugerencia de regalo</summary><p>${event.gifts[1]}</p>${giftActions}</details>
       </article>
-      <article class="event-panel event-reply" id="asistencia">
+      <article class="event-panel event-reply" id="asistencia" tabindex="-1">
         <h2>¿Nos acompañas?</h2>
         ${replyUrl ? `<a class="event-button" href="${replyUrl}" ${newTab}>Responder al anfitrión</a>` : `
           <p>Prueba cómo confirmarías tu asistencia.</p>
@@ -155,14 +194,29 @@
             <label for="guest-answer">¿Podrás asistir?</label><select id="guest-answer" name="answer"><option value="yes">Sí, ahí estaré</option><option value="no">No podré asistir</option></select>
             <label for="guest-party" id="guest-party-label">¿Cuántas personas van, incluyéndote?</label>
             <select id="guest-party" name="party"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
-            <button class="event-button" type="submit">Preparar respuesta</button>
+            <button class="event-button" type="submit">${ornament}<span>Preparar respuesta</span></button>
             <p class="event-feedback" id="reply-status" role="status" hidden></p>
           </form>`}
       </article>
     </section>
     <footer class="event-foot">
-      <div class="event-container"><p>${template.name} · Diseño de muestra de KR</p><a class="event-button" href="${quoteUrl}">Cotizar una invitación con este diseño</a><a class="event-inline-link" href="${catalogUrl}">Ver otras plantillas</a></div>
+      <div class="event-container"><p>${template.name} · Diseño de muestra de KR</p><a class="event-button" href="${quoteUrl}">Cotizar este diseño</a><a class="event-inline-link" href="${compareUrl}">Comparar con ${companion.name}</a></div>
     </footer>`;
+  const endSection = main.querySelector('.event-end');
+  endSection.before(...[...sequence].map(key=>main.querySelector(`[data-chapter="${key}"]`)));
+
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const entrance = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('event-enter');
+        entrance.unobserve(entry.target);
+      }
+    }, {rootMargin:'0px 0px -12% 0px'});
+    for (const element of main.querySelectorAll('.event-section h2, .event-timeline li, .event-countdown, .event-gallery > *')) {
+      entrance.observe(element);
+    }
+  }
 
   function showVenue(index) {
     const venue = event.locations[index];
@@ -230,12 +284,13 @@
   const dialog = document.getElementById('event-gallery-dialog');
   let photoIndex = 0;
   let galleryTrigger;
+  let photoGesture;
+  const galleryPreview = document.getElementById('gallery-preview');
   function showPhoto(next) {
     photoIndex = (next+gallery.length)%gallery.length;
     const item = gallery[photoIndex];
-    const display = document.getElementById('gallery-preview');
-    display.alt = item.alt;
-    display.src = item.src;
+    galleryPreview.alt = item.alt;
+    galleryPreview.src = item.src;
     document.getElementById('gallery-caption').textContent = item.alt;
     document.getElementById('gallery-position').textContent = `${photoIndex+1} de ${gallery.length}`;
   }
@@ -252,6 +307,20 @@
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') showPhoto(photoIndex + (event.key==='ArrowLeft' ? -1 : 1));
   });
 
+  galleryPreview.addEventListener('pointerdown',event=>{
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    photoGesture = {id:event.pointerId,x:event.clientX,y:event.clientY};
+    galleryPreview.setPointerCapture(event.pointerId);
+  });
+  galleryPreview.addEventListener('pointerup',event=>{
+    if (event.pointerId !== photoGesture?.id) return;
+    const dx = event.clientX - photoGesture.x;
+    const dy = event.clientY - photoGesture.y;
+    photoGesture = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)*1.3) showPhoto(photoIndex + (dx < 0 ? 1 : -1));
+  });
+  galleryPreview.addEventListener('lostpointercapture',()=>{photoGesture = null;});
+
   const playlist = document.getElementById('playlist-preview');
   playlist.addEventListener('toggle',() => {
     const frame = document.getElementById('spotify-frame');
@@ -265,7 +334,7 @@
       heroVideo.pause();
       heroVideo.hidden = true;
       motion.setAttribute('aria-pressed','false');
-      motion.textContent = 'Ver portada con video';
+      motion.innerHTML = `${play}<span>Ver portada con video</span>`;
       return;
     }
     motion.disabled = true;
@@ -275,7 +344,7 @@
       heroVideo.hidden = false;
       await heroVideo.play();
       motion.setAttribute('aria-pressed','true');
-      motion.textContent = 'Volver a la foto';
+      motion.innerHTML = `${stop}<span>Volver a la foto</span>`;
     } catch {
       heroVideo.hidden = true;
       document.getElementById('cover-status').textContent = 'No se pudo reproducir el video de portada.';
@@ -313,6 +382,8 @@
         ? `${name}, tu respuesta de prueba indica ${guests} ${guests===1?'persona confirmada':'personas confirmadas'}.`
         : `${name}, tu respuesta de prueba indica que no podrás asistir.`;
       feedback.hidden = false;
+      feedback.classList.remove('event-enter');
+      requestAnimationFrame(()=>feedback.classList.add('event-enter'));
     });
   }
 })();

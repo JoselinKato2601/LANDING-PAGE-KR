@@ -20,9 +20,10 @@
     `<button type="button" data-category="${category.id}" aria-pressed="false">${category.plural}</button>`
   ).join('');
   grid.innerHTML = templates.map((template,index) => `<article class="template-card" data-event="${template.event.id}">
-    <a class="template-card-art template-card-${template.layout}" href="invitacion.html?plantilla=${template.id}" aria-label="Ver invitación ${template.name}">
+    <a class="template-card-art" data-art="${template.art[0]}" style="--sample-paper:${template.colors[0]};--sample-ink:${template.colors[1]};--sample-soft:${template.colors[3]}" href="invitacion.html?plantilla=${template.id}" aria-label="Ver invitación ${template.name}">
       <img src="${template.image}" alt="${template.alt}" width="640" height="640" ${index < 4 ? '' : 'loading="lazy"'}>
       <span>${template.event.label}</span>
+      <strong aria-hidden="true">${template.event.names}</strong>
     </a>
     <div class="template-card-copy"><h3>${template.name}</h3><p>${template.style}</p>
       <a class="template-open" href="invitacion.html?plantilla=${template.id}" aria-label="Abrir plantilla ${template.name}">Ver invitación</a>
