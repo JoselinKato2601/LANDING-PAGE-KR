@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Invitación de muestra de KR para probar cómo se ve una celebración desde el celular.">
+  <title>Invitación de muestra | KR</title>
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="stylesheet" href="kr-estudio.css?v=10">
+  <link rel="stylesheet" href="kr-plantillas.css">
+  <script defer src="eventos-datos.js"></script>
+  <script defer src="kr-evento.js"></script>
+</head>
+<body class="event-page">
+  <a class="skip" href="#contenido">Ir al contenido</a>
+  <header class="event-toolbar">
+    <div class="event-container">
+      <a class="event-back" href="invitaciones.html#plantillas">KR · Ver plantillas</a>
+      <span>Invitación de muestra</span>
+      <a class="event-template-quote" id="template-quote" href="invitaciones.html#cotizar-invitacion">Elegir este diseño</a>
+    </div>
+  </header>
+  <main id="contenido">
+    <noscript><p class="event-container">Activa JavaScript para abrir esta invitación de muestra.</p></noscript>
+  </main>
+  <dialog class="event-gallery-dialog" id="event-gallery-dialog" aria-labelledby="gallery-caption">
+    <div class="event-gallery-dialog-top"><p id="gallery-caption"></p><button class="event-button event-secondary" id="close-gallery" type="button">Cerrar</button></div>
+    <img id="gallery-preview" alt="">
+    <div class="event-gallery-dialog-controls">
+      <button class="event-button event-secondary" id="gallery-prev" type="button">Anterior</button>
+      <span id="gallery-position" aria-live="polite"></span>
+      <button class="event-button event-secondary" id="gallery-next" type="button">Siguiente</button>
+    </div>
+  </dialog>
+</body>
+</html>

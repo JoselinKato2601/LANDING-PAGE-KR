@@ -7,9 +7,11 @@
   <meta name="theme-color" content="#faf5ef">
   <title>Invitaciones digitales personalizadas | KR</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="kr-estudio.css?v=9">
+  <link rel="stylesheet" href="kr-estudio.css?v=10">
   <link rel="stylesheet" href="kr-invitaciones.css?v=1">
-  <script defer src="kr-invitaciones.js?v=1"></script>
+  <link rel="stylesheet" href="kr-plantillas.css">
+  <script defer src="eventos-datos.js"></script>
+  <script defer src="kr-invitaciones.js?v=2"></script>
 </head>
 <body class="invitation-page">
   <a class="skip" href="#contenido">Ir al contenido</a>
@@ -18,6 +20,7 @@
       <a class="invite-brand" href="invitaciones.html" aria-label="KR Invitaciones, inicio"><strong>KR</strong><span>Invitaciones</span></a>
       <nav class="invite-nav" aria-label="Navegación de invitaciones">
         <a href="index.html">Proyectos a medida</a>
+        <a href="#plantillas">Plantillas</a>
         <a href="#cotizar-invitacion" class="button invite-button">Cotizar</a>
       </nav>
     </div>
@@ -29,8 +32,8 @@
         <h1 id="invite-title">Invitaciones digitales <em>a tu medida.</em></h1>
         <p>Diseñamos una página para tu celebración, con los nombres, colores, fotos y detalles que tú elijas. Tus invitados reciben un enlace con todo lo que necesitan para acompañarte.</p>
         <div class="invite-actions">
-          <a href="#cotizar-invitacion" class="button invite-button">Cotizar mi invitación</a>
-          <a href="#que-incluye" class="invite-text-link">Ver qué puede incluir</a>
+          <a href="#plantillas" class="button invite-button">Explorar plantillas</a>
+          <a href="#cotizar-invitacion" class="invite-text-link">Cotizar mi invitación</a>
         </div>
       </div>
       <figure class="invite-sample">
@@ -43,19 +46,16 @@
       </figure>
     </section>
 
-    <section class="invite-occasions" aria-labelledby="invite-occasions-title">
-      <div class="container invite-occasions-inner">
-        <h2 id="invite-occasions-title">Para cualquier celebración</h2>
-        <ul>
-          <li>Bodas</li>
-          <li>Cumpleaños</li>
-          <li>XV años</li>
-          <li>Baby showers</li>
-          <li>Graduaciones</li>
-          <li>Bautizos</li>
-          <li>Aniversarios</li>
-          <li>Otros eventos</li>
-        </ul>
+    <section class="template-catalog" id="plantillas" aria-labelledby="templates-title">
+      <div class="container">
+        <div class="template-catalog-heading">
+          <h2 id="templates-title">Encuentra un diseño para tu evento</h2>
+          <p>Abre una invitación completa y pruébala como si fueras invitado.</p>
+        </div>
+        <div class="template-filters" id="template-filters" aria-label="Filtrar por tipo de evento" role="group"></div>
+        <p class="visually-hidden" id="template-count" role="status"></p>
+        <div class="template-grid" id="template-grid"></div>
+        <noscript><p>Activa JavaScript para explorar las plantillas interactivas.</p></noscript>
       </div>
     </section>
 
@@ -75,7 +75,7 @@
         </article>
         <article>
           <h3>Fotos, videos y música</h3>
-          <p>Galería, video de bienvenida y un enlace a tu playlist de Spotify o a la lista de música que elijas.</p>
+          <p>Portada con foto o video, galería, playlist de Spotify y un enlace a tu carpeta de Drive para reunir las fotos de tus invitados.</p>
         </article>
         <article>
           <h3>Mesa de regalos</h3>
@@ -100,6 +100,7 @@
           <a class="invite-text-link" href="https://wa.me/529618578982?text=Hola%2C%20KR.%20Me%20interesa%20una%20invitaci%C3%B3n%20digital." target="_blank" rel="noopener noreferrer">Escribir directamente por WhatsApp</a>
         </div>
         <form class="invite-form" id="invitation-form">
+          <p id="chosen-template" class="invite-chosen" role="status" hidden></p>
           <label for="invite-name">Tu nombre</label>
           <input id="invite-name" name="name" autocomplete="name" maxlength="80" required>
           <div class="invite-form-row">
@@ -127,6 +128,7 @@
             <div class="invite-options">
               <label><input type="checkbox" name="feature" value="Mesa de regalos"> Mesa de regalos</label>
               <label><input type="checkbox" name="feature" value="Galería y video"> Galería y video</label>
+              <label><input type="checkbox" name="feature" value="Álbum compartido de Drive"> Álbum compartido de Drive</label>
               <label><input type="checkbox" name="feature" value="Spotify o lista de música"> Spotify o lista de música</label>
               <label><input type="checkbox" name="feature" value="Mapa e itinerario"> Mapa e itinerario</label>
               <label><input type="checkbox" name="feature" value="Confirmación de asistencia"> Confirmación de asistencia</label>
