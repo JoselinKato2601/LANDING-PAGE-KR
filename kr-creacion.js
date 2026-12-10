@@ -1,105 +1,675 @@
-(() => {
+(async () => {
   'use strict';
 
-  const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
-  const port = new URLSearchParams(location.search).get('publicador');
-  const localPort = /^[1-9]\d{0,4}$/.test(port || '') && Number(port) <= 65535 ? port : '8787';
-  const origin = local ? 'http://127.0.0.1:' + localPort : 'https://kr-invitaciones.kr-publicador-invitaciones.workers.dev';
-  window.KRPublisherOrigin = origin;
-  const token = new URLSearchParams(location.hash.slice(1)).get('acceso');
-  const selected = new URLSearchParams(location.search).get('plantilla');
   const { categories, templates } = KREvents;
   const byId = id => document.getElementById(id);
   const form = byId('client-request');
-  const quotation = byId('invitation-form');
-  const gateStatus = byId('client-access-status');
   const status = byId('client-submit-status');
-  const publish = form.querySelector('button[type="submit"]');
-  const publishedLink = byId('client-published');
-  if (!token) return;
-  gateStatus.hidden = false;
-  if (!/^[a-f0-9]{64}$/.test(token)) {
-    gateStatus.textContent = 'Este enlace es inválido. Pide uno nuevo a KR.';
-    return;
-  }
-
+  const gate = byId('client-access-status');
+  const publish = byId('client-submit');
+  const quote = byId('client-quote');
+  const resultLink = byId('client-published');
+  const phone = byId('phone-dialog');
+  const screen = byId('phone-frame');
+  const phoneAction = byId('phone-create');
+  const query = new URLSearchParams(location.search);
+  const token = new URLSearchParams(location.hash.slice(1)).get('acceso');
+  const validToken = /^[a-f0-9]{64}$/.test(token ?? '');
+  const local = ['127.0.0.1','localhost'].includes(location.hostname);
+  const port = query.get('publicador');
+  const localPort = /^[1-9]\d{0,4}$/.test(port || '') && Number(port) <= 65535 ? port : '8787';
+  const publisher = local ? 'http://127.0.0.1:' + localPort : 'https://kr-invitaciones.kr-publicador-invitaciones.workers.dev';
+  window.KRPublisherOrigin = publisher;
+  const base = 149;
+  const publicDraft = 'kr-invitacion-draft-v3';
+  const grantDigest = validToken ? new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))) : null;
+  const storageKey = grantDigest ? publicDraft + '-' + [...grantDigest.slice(0,12)].map(byte => byte.toString(16).padStart(2,'0')).join('') : publicDraft;
+  const albumHosts = new Set(['drive.google.com','photos.google.com','photos.app.goo.gl','1drv.ms','onedrive.live.com','www.dropbox.com','dropbox.com','icloud.com','www.icloud.com']);
+  const musicHosts = new Set(['youtube.com','www.youtube.com','music.youtube.com','youtu.be','open.spotify.com','spotify.link','music.apple.com']);
+  const linkTitles = {musicLinks:'Enlace de música',albumLinks:'Enlace de la carpeta compartida',giftLinks:'Enlace de la mesa de regalos'};
+  const money = amount => '$' + amount.toLocaleString('es-MX');
+  const dateFormat = new Intl.DateTimeFormat('es-MX',{dateStyle:'long',timeZone:'UTC'});
+  const extras = [
+    {id:'program',name:'Itinerario',fields:['itinerary'],markup:`
+      <label>Detalle del itinerario<textarea name="itinerary" rows="3" maxlength="1000" placeholder="18:00 · Bienvenida"></textarea></label>`},
+    {id:'reply',name:'Confirmación de asistencia',fields:['reply'],markup:`
+      <label>Enlace a tu WhatsApp o formulario<input name="reply" type="url" maxlength="1000" placeholder="https://"></label>`},
+    {id:'gallery',name:'Galería de fotos y video',fields:[],markup:`
+      <div class="editor-media-grid"><div data-media-slot="gallery-1"></div><div data-media-slot="gallery-2"></div><div data-media-slot="gallery-3"></div><div data-media-slot="gallery-4"></div></div><div data-media-slot="video"></div>`},
+    {id:'music',name:'Playlist o música',fields:['musicLinks'],markup:`<p class="editor-field-note">YouTube, Spotify o Apple Music.</p><div data-link-list="musicLinks"></div>`},
+    {id:'album',name:'Álbum compartido',fields:['albumLinks'],markup:`<p class="editor-field-note">Pega el enlace de una carpeta compartida, como Drive o Google Fotos.</p><div data-link-list="albumLinks"></div>`},
+    {id:'gifts',name:'Mesa de regalos',fields:['giftLinks'],markup:`<p class="editor-field-note">Pega un enlace o sube la imagen del QR que te dieron.</p><div data-link-list="giftLinks"></div>`}
+  ];
+  const extraPrice = 10;
+  const definition = id => templates.find(template => template.id === id);
+  const fields = form.elements;
+  const editor = byId('cotizar-invitacion');
+  const navigation = byId('editor-steps');
+  const stepButtons = [...navigation.querySelectorAll('[data-step]')];
+  const panes = [...form.querySelectorAll('[data-pane]')];
+  const continueButton = byId('editor-next');
+  const catalog = document.querySelectorAll('[data-catalog-view]');
+  const largeScreen = matchMedia('(min-width: 64rem)');
+  const previewSections = {info:'preview-welcome',location:'preview-location',reply:'preview-cover',gallery:'preview-gallery',music:'preview-links',extras:'preview-program'};
+  let activeStep = 'info';
+  let previewTimer;
+  let liveFrame;
+  let phoneMode;
+  let phoneTemplate;
+  let phoneResize;
+  let trigger;
+  let authorized = false;
   let attempt;
   let completed = false;
-  const authorization = `Bearer ${token}`;
 
-  KRPlaces.connect(form, async term => {
-    const response = await fetch(`${origin}/api/invitaciones/lugares?q=${encodeURIComponent(term)}`, {
-      headers: { Authorization: authorization }, credentials: 'omit', cache: 'no-store'
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'No se pudo buscar el lugar.');
-    return data.places;
-  });
-
-  function renderTemplate() {
-    const template = templates.find(item => item.id === form.elements.template.value);
-    if (!template) return;
-    const image = byId('client-cover');
-    image.src = template.image;
-    image.alt = template.alt;
-    byId('client-design-name').textContent = template.name;
+  for (const category of categories) {
+    const group = document.createElement('optgroup');
+    group.label = category.plural;
+    for (const template of templates.filter(item => item.event.id === category.id)) group.append(new Option(template.name,template.id));
+    fields.template.append(group);
+  }
+  for (const extra of extras) {
+    form.querySelector(`[data-feature-slot="${extra.id}"]`).innerHTML = `
+      <div class="build-add-on">
+        <label class="build-option" for="feature-${extra.id}">
+          <input type="checkbox" id="feature-${extra.id}" data-extra="${extra.id}" aria-controls="fields-${extra.id}">
+          <span>Agregar ${extra.name.toLocaleLowerCase('es-MX')}</span><span>+${money(extraPrice)} MXN</span>
+        </label>
+        <div class="client-extra" id="fields-${extra.id}" hidden>${extra.markup}</div>
+      </div>`;
   }
 
-  async function confirmAccess() {
-    gateStatus.textContent = 'Comprobando tu enlace…';
-    byId('cotizar-invitacion').scrollIntoView();
-    try {
-      const response = await fetch(`${origin}/api/invitaciones/acceso`, {
-        headers: { Authorization: authorization }, credentials: 'omit', cache: 'no-store'
-      });
-      if (response.status === 403) throw new Error('Este enlace venció, se usó o es inválido. Pide uno nuevo a KR.');
-      if (!response.ok) throw new Error('No se pudo comprobar el enlace. Intenta recargar la página.');
-      for (const category of categories) {
-        const group = document.createElement('optgroup');
-        group.label = category.plural;
-        for (const template of templates.filter(item => item.event.id === category.id)) {
-          group.append(new Option(template.name, template.id, false, template.id === selected));
-        }
-        form.elements.template.append(group);
+  const lists = [...form.querySelectorAll('[data-link-list]')];
+  const fileStore = KREditorMedia.connect(form,storageKey,() => queuePreview(),validToken ? publicDraft : null);
+  const coordinateFields = [fields.latitude,fields.longitude];
+  const mapFrame = byId('editor-map');
+  const directionsLink = byId('editor-directions');
+
+  function selectedExtra(id) {
+    return byId('feature-' + id).checked;
+  }
+
+  function listValues(list) {
+    return [...list.querySelectorAll('[data-link-value]')].map(field => field.value.trim());
+  }
+
+  function checkLink(field, key) {
+    const link = httpsLink(field.value.trim());
+    const allowed = key === 'albumLinks' ? albumHosts : key === 'musicLinks' ? musicHosts : null;
+    const valid = !field.value.trim() || Boolean(link && link.length <= 1000 && (!allowed || allowed.has(new URL(link).hostname)));
+    field.setCustomValidity(valid ? '' : 'Ingresa un enlace HTTPS del servicio indicado.');
+    return valid;
+  }
+
+  function renderLinkRow(list, value = '') {
+    const key = list.dataset.linkList;
+    const row = document.createElement('div');
+    row.className = 'editor-link-row';
+    row.innerHTML = `<label>${linkTitles[key]}<input data-link-value type="url" maxlength="1000" placeholder="https://"></label>
+      ${key === 'giftLinks' ? '<label>Leer QR de una foto<input type="file" accept="image/png,image/jpeg,image/webp" data-qr-file></label><img class="editor-qr" data-qr-image width="110" height="110" alt="QR de la mesa de regalos" hidden><p class="invite-status" role="status" data-qr-status></p>' : ''}
+      <button class="build-link" type="button" data-remove-link>Quitar enlace</button>`;
+    const field = row.querySelector('[data-link-value]');
+    field.value = value;
+    list.insertBefore(row,list.querySelector('[data-add-link]'));
+    function renderQR() {
+      if (key !== 'giftLinks') return;
+      const image = row.querySelector('[data-qr-image]');
+      try {
+        image.hidden = !field.value.trim() || !checkLink(field,key);
+        if (!image.hidden) image.src = KRQR.encode(httpsLink(field.value.trim()));
+      } catch { image.hidden = true; }
+    }
+    field.addEventListener('input',() => { checkLink(field,key); renderQR(); });
+    row.querySelector('[data-remove-link]').addEventListener('click',() => {
+      row.remove();
+      if (!list.querySelector('[data-link-value]')) renderLinkRow(list);
+      syncList(list);
+      list.querySelector('[data-add-link]:not([hidden]), [data-link-value]')?.focus();
+      updateEstimate();
+      saveDraft();
+      queuePreview();
+    });
+    const qr = row.querySelector('[data-qr-file]');
+    qr?.addEventListener('change',async () => {
+      const file = qr.files[0];
+      if (!file) return;
+      const message = row.querySelector('[data-qr-status]');
+      qr.disabled = true;
+      message.textContent = 'Leyendo el código QR…';
+      try {
+        if (file.size > 10 * 1024 * 1024) throw new Error('Elige una foto del QR de hasta 10 MB.');
+        const link = httpsLink(await KREditorMedia.readQR(file));
+        if (!link || link.length > 1000) throw new Error('No se encontró un enlace HTTPS en ese QR. Usa una imagen más clara o pega el enlace.');
+        field.value = link;
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+        message.textContent = 'Código leído. El enlace y el QR están listos.';
+      } catch (error) {
+        message.textContent = error.message || 'No se pudo leer el código QR.';
+      } finally {
+        qr.disabled = false;
+        qr.value = '';
       }
-      renderTemplate();
-      quotation.hidden = true;
-      gateStatus.hidden = true;
-      byId('invite-quote-title').textContent = 'Completa tu invitación';
-      byId('client-quote-description').textContent = 'Elige una plantilla y agrega los datos de tu evento. Al publicar recibirás el enlace para tus invitados.';
-      byId('client-direct-quote').hidden = true;
-      form.hidden = false;
-      byId('client-design').hidden = false;
-    } catch (error) {
-      gateStatus.textContent = error instanceof TypeError ? 'No encontramos conexión con el publicador. Vuelve a intentar en un momento.' : error.message;
+    });
+    checkLink(field,key);
+    renderQR();
+    return field;
+  }
+
+  function syncList(list) {
+    const rows = [...list.querySelectorAll('.editor-link-row')];
+    const add = list.querySelector('[data-add-link]');
+    add.hidden = rows.length >= 4;
+    for (const row of rows) row.querySelector('[data-remove-link]').hidden = rows.length === 1;
+  }
+
+  for (const list of lists) {
+    list.innerHTML = '<button type="button" class="build-secondary" data-add-link>Agregar otro enlace</button>';
+    const add = list.querySelector('[data-add-link]');
+    add.addEventListener('click',() => {
+      if (listValues(list).length >= 4) return;
+      const field = renderLinkRow(list);
+      syncList(list);
+      field.focus();
+      saveDraft();
+    });
+  }
+
+  function locationData() {
+    const [lat,lng] = coordinateFields.map(field => field.valueAsNumber);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    const point = lat + ',' + lng;
+    const limit = (value,max) => Math.max(-max,Math.min(max,value));
+    const bounds = [limit(lng-.004,180),limit(lat-.0027,85),limit(lng+.004,180),limit(lat+.0027,85)];
+    return {
+      coords:{lat,lng},
+      embed:Math.abs(lat) < 85 ? 'https://www.openstreetmap.org/export/embed.html?' + new URLSearchParams({bbox:bounds.join(','),layer:'mapnik',marker:point}) : '',
+      directions:'https://www.google.com/maps/dir/?' + new URLSearchParams({api:'1',destination:point})
+    };
+  }
+
+  function refreshMap() {
+    const place = locationData();
+    directionsLink.hidden = !place;
+    mapFrame.hidden = !place?.embed;
+    if (place) directionsLink.href = place.directions;
+    if (place?.embed && mapFrame.src !== place.embed) mapFrame.src = place.embed;
+    if (!place?.embed) mapFrame.removeAttribute('src');
+  }
+
+  KRPlaces.connect(form,async term => {
+    const url = new URL('/api/invitaciones/buscar-lugar',publisher);
+    url.searchParams.set('q',term);
+    const response = await fetch(url,{credentials:'omit'});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'No pudimos buscar el lugar. Intenta otra vez.');
+    return result.places;
+  });
+
+  function readFields(includePrivate = false) {
+    const values = Object.fromEntries(new FormData(form));
+    delete values.latitude;
+    delete values.longitude;
+    const place = locationData();
+    if (place) values.coordinates = place.coords;
+    for (const list of lists) {
+      const name = list.dataset.linkList;
+      const extra = extras.find(option => option.fields.includes(name));
+      if (selectedExtra(extra.id)) values[name] = listValues(list).filter(Boolean);
+    }
+    if (!includePrivate) {
+      delete values.email;
+      delete values.notes;
+    }
+    return values;
+  }
+
+  function prepareQuote(selected, total) {
+    const values = readFields();
+    const date = fields.date.valueAsDate;
+    const notes = fields.notes.value.trim();
+    const lines = [
+      'Hola, KR. Quiero cotizar una invitación.',
+      'Plantilla: ' + definition(values.template).name,
+      values.names.trim() ? 'Evento: ' + values.names.trim() : '',
+      date ? 'Fecha: ' + dateFormat.format(date) : '',
+      selected.length ? 'Complementos: ' + selected.map(x => x.name).join(', ') : 'Invitación base',
+      'Estimado: ' + money(total) + ' MXN',
+      notes && 'Notas: ' + notes
+    ];
+    quote.href = 'https://wa.me/529618578982?text=' + encodeURIComponent(lines.filter(Boolean).join('\n'));
+  }
+
+  function updateEstimate() {
+    const selected = extras.filter(extra => byId('feature-' + extra.id).checked);
+    const total = base + selected.length * extraPrice;
+    for (const extra of extras) {
+      const active = selected.includes(extra);
+      byId('fields-' + extra.id).hidden = !active;
+      for (const field of byId('fields-' + extra.id).querySelectorAll('input,select,textarea,button')) field.disabled = !active;
+    }
+    byId('editor-design').textContent = definition(fields.template.value).name;
+    const cost = money(total) + ' MXN';
+    if (byId('build-total').textContent !== cost) {
+      byId('build-total').textContent = cost;
+      byId('build-inline-total').textContent = cost;
+    }
+    const prices = [{name:'Invitación base',price:base},...selected.map(item => ({name:item.name,price:extraPrice}))];
+    byId('build-price-details').innerHTML = prices.map(item => `<li><span>${item.name}</span><span>${money(item.price)}</span></li>`).join('');
+    prepareQuote(selected,total);
+  }
+
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(storageKey));
+    if (!saved && validToken) saved = JSON.parse(localStorage.getItem(publicDraft));
+    if (!saved) saved = JSON.parse(localStorage.getItem('kr-invitacion-draft-v2'));
+    for (const [name,value] of Object.entries(saved?.fields ?? {})) {
+      const field = fields.namedItem(name);
+      if (field && typeof value === 'string' && name !== 'template') field.value = value;
+    }
+    for (const extra of extras) byId('feature-' + extra.id).checked = saved?.extras?.includes(extra.id) ?? false;
+    if (definition(saved?.fields?.template)) fields.template.value = saved.fields.template;
+    if (saved?.fields?.coordinates) {
+      fields.latitude.value = saved.fields.coordinates.lat;
+      fields.longitude.value = saved.fields.coordinates.lng;
+    }
+  } catch { /* Browsers can disable storage. */ }
+  for (const list of lists) {
+    const previous = {musicLinks:'music',albumLinks:'album',giftLinks:'gifts'}[list.dataset.linkList];
+    const values = saved?.links?.[list.dataset.linkList] || (saved?.fields?.[previous] ? [saved.fields[previous]] : ['']);
+    for (const value of values.slice(0,4)) renderLinkRow(list,value);
+    syncList(list);
+  }
+  if (definition(query.get('plantilla'))) fields.template.value = query.get('plantilla');
+  updateEstimate();
+  refreshMap();
+
+  function saveDraft(visible = false) {
+    try {
+      const values = readFields(true);
+      delete values.coordinates;
+      if (coordinateFields.some(field => field.value)) {
+        values.latitude = fields.latitude.value;
+        values.longitude = fields.longitude.value;
+      }
+      for (const extra of extras) for (const name of extra.fields) {
+        const field = fields.namedItem(name);
+        if (field) values[name] = field.value;
+      }
+      const links = Object.fromEntries(lists.map(list => [list.dataset.linkList,listValues(list)]));
+      const selected = extras.filter(extra => selectedExtra(extra.id)).map(extra => extra.id);
+      localStorage.setItem(storageKey,JSON.stringify({fields:values,links,extras:selected}));
+      if (visible) byId('editor-save-status').textContent = 'Borrador guardado en este navegador.';
+    } catch {
+      byId('editor-save-status').textContent = 'El navegador no pudo guardar el borrador.';
     }
   }
 
-  form.elements.template.addEventListener('change', renderTemplate);
-  form.addEventListener('submit', async event => {
+  function changeForm(event) {
+    if (event.target.matches?.('input[type="file"],[data-place-query]')) return;
+    if (event.type === 'input' && (event.target.matches?.('[data-extra]') || event.target === fields.template)) return;
+    if (event.type === 'change' && !event.target.matches?.('[data-extra]') && event.target !== fields.template) return;
+    updateEstimate();
+    if (event.target === fields.template) {
+      const url = new URL(location.href);
+      url.searchParams.set('plantilla',fields.template.value);
+      history.replaceState(null,'',url);
+    }
+    byId('editor-save-status').textContent = '';
+    refreshMap();
+    saveDraft();
+    queuePreview(event.target.name);
+  }
+  form.addEventListener('input',changeForm);
+  form.addEventListener('change',changeForm);
+  byId('save-draft').addEventListener('click',() => {
+    saveDraft(true);
+    fileStore.save().catch(() => { byId('editor-save-status').textContent = 'El navegador no pudo guardar los archivos.'; });
+  });
+
+  function escaped(value = '') {
+    const entities = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
+    return String(value).replace(/[&<>"']/g, letter => entities[letter]);
+  }
+
+  function httpsLink(value) {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function draftPage(template, live = false) {
+    const values = readFields();
+    const [paper,ink,accent,soft,cover] = template.colors;
+    const image = fileStore.urls.get('cover') || new URL(template.image,location.href).href;
+    const date = fields.date.valueAsDate;
+    const when = [date && dateFormat.format(date),values.time && values.time + ' h'].filter(Boolean).join(' · ');
+    const names = values.names.trim() || 'Tu celebración';
+    const initials = (names.match(/\p{L}+/gu) || []).filter(word => word.toLowerCase() !== 'y').slice(0,2).map(word => [...word][0].toUpperCase()).join('');
+    const map = locationData()?.directions || httpsLink(values.map) || (values.address && 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(values.address));
+    const photoLinks = selectedExtra('gallery') ? fileStore.entries(true).filter(([slot]) => slot.startsWith('gallery-')).map(([slot]) => fileStore.urls.get(slot)) : [];
+    const eventVideo = selectedExtra('gallery') && fileStore.urls.get('video');
+    const giftPreview = (values.giftLinks || []).map(httpsLink).filter(Boolean).map(url => {
+      try { return `<figure><img width="100" height="100" src="${KRQR.encode(url)}" alt="QR de mesa de regalos"><figcaption>Mesa de regalos</figcaption></figure>`; }
+      catch { return ''; }
+    }).join('');
+    const info = value => value ? `<p class="preview-lines">${escaped(value)}</p>` : '';
+    const action = (label,value) => value ? `<span class="event-button event-secondary">${label}</span>` : '';
+    const styles = ['kr-estudio.css','kr-plantillas.css','kr-diseno-eventos.css','kr-creacion.css?v=5']
+      .map(name => `<link rel="stylesheet" href="${escaped(new URL(name,location.href).href)}">`).join('');
+    return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Vista previa de tu invitación</title>${styles}</head>
+      <body class="event-page composition-${template.art[0]} published-preview${live ? ' live-draft' : ''}" style="--event-paper:${paper};--event-ink:${ink};--event-accent:${accent};--event-soft:${soft};--event-cover:${cover}">
+        <main><section class="event-container event-hero" id="preview-cover">
+          <div class="event-visual"><img src="${escaped(image)}" alt="Portada de la invitación"></div>
+          <span class="event-emblem" aria-hidden="true">${escaped(initials)}</span>
+          <div class="event-hero-copy"><p class="event-kicker">${escaped(template.event.label)}</p><div class="event-title-frame"><h1>${escaped(names)}</h1></div>
+          ${when ? `<p class="event-date">${escaped(when)}</p>` : ''}
+          <div class="event-actions">${action('Ver ubicación',values.venue || map)}${action('Confirmar asistencia',httpsLink(values.reply))}</div></div>
+        </section>
+        ${values.message || values.hosts ? `<section class="event-container event-section" id="preview-welcome"><h2>Nos dará gusto verte</h2>${info(values.hosts)}${info(values.message)}</section>` : ''}
+        ${values.venue || map ? `<div class="event-band"><section class="event-container event-section" id="preview-location"><h2>Dónde nos vemos</h2>${info(values.venue)}${info(values.address)}${action('Cómo llegar',map)}</section></div>` : ''}
+        ${values.itinerary || values.dress ? `<section class="event-container event-section" id="preview-program"><h2>Detalles de la celebración</h2>${values.itinerary ? '<h3>Itinerario</h3>' + info(values.itinerary) : ''}${values.dress ? '<h3>Vestimenta</h3>' + info(values.dress) : ''}</section>` : ''}
+        ${photoLinks.length || eventVideo ? `<section class="event-container event-section" id="preview-gallery"><h2>Galería</h2>${eventVideo ? `<video src="${escaped(eventVideo)}" controls playsinline preload="metadata" aria-label="Video del evento"></video>` : ''}<div class="event-gallery">${photoLinks.map(src => `<img src="${escaped(src)}" alt="" loading="lazy">`).join('')}</div></section>` : ''}
+        ${giftPreview || values.albumLinks?.length || values.musicLinks?.length ? `<section class="event-container event-section" id="preview-links"><h2>Más del evento</h2><div class="event-actions">${giftPreview}${(values.albumLinks || []).map(link => action('Álbum compartido',httpsLink(link))).join('')}${(values.musicLinks || []).map(link => action('Escuchar música',httpsLink(link))).join('')}</div></section>` : ''}
+        </main></body></html>`;
+  }
+
+  function renderLive(section) {
+    if (editor.hidden || !largeScreen.matches) return;
+    const html = draftPage(definition(fields.template.value),true);
+    if (!liveFrame) {
+      liveFrame = document.createElement('iframe');
+      liveFrame.title = 'Vista previa de tu invitación en tiempo real';
+      liveFrame.referrerPolicy = 'no-referrer';
+      liveFrame.setAttribute('sandbox','allow-same-origin');
+      liveFrame.srcdoc = html;
+      byId('editor-live').replaceChildren(liveFrame);
+      return;
+    }
+    if (liveFrame.contentDocument?.URL !== 'about:srcdoc') {
+      liveFrame.srcdoc = html;
+      return;
+    }
+    const frameDocument = liveFrame.contentDocument;
+    const scroll = frameDocument.scrollingElement.scrollTop;
+    const updated = new DOMParser().parseFromString(html,'text/html');
+    frameDocument.body.replaceWith(frameDocument.adoptNode(updated.body));
+    const target = section && frameDocument.getElementById(section);
+    const current = frameDocument.scrollingElement.scrollTop;
+    frameDocument.scrollingElement.scrollTop = target ? target.getBoundingClientRect().top + current : scroll;
+  }
+
+  function queuePreview(field) {
+    clearTimeout(previewTimer);
+    const sectionForField = {message:'preview-welcome',hosts:'preview-welcome',dress:'preview-program',names:'preview-cover',date:'preview-cover',time:'preview-cover'};
+    previewTimer = setTimeout(() => renderLive(sectionForField[field] || previewSections[activeStep]),140);
+  }
+
+  function showStep(step, focus = true) {
+    activeStep = step;
+    const active = panes.find(pane => pane.dataset.pane === step);
+    for (const pane of panes) pane.hidden = pane !== active;
+    for (const button of stepButtons) {
+      if (button.dataset.step === step) button.setAttribute('aria-current','step');
+      else button.removeAttribute('aria-current');
+    }
+    continueButton.hidden = step === 'review';
+    if (focus) {
+      active.querySelector('h1').focus({preventScroll:true});
+      editor.scrollIntoView({block:'start',behavior:'instant'});
+      const button = stepButtons.find(item => item.dataset.step === step);
+      if (navigation.scrollWidth > navigation.clientWidth) {
+        navigation.scrollLeft = button.offsetLeft - navigation.offsetLeft - 10;
+      }
+    }
+    queuePreview();
+  }
+
+  function setEditor(open, focus = false) {
+    editor.hidden = !open;
+    for (const section of catalog) section.hidden = open;
+    if (open) {
+      showStep(activeStep,focus);
+      editor.scrollIntoView({block:'start',behavior:'instant'});
+    }
+  }
+
+  function openEditor(template) {
+    if (template) fields.template.value = template.id;
+    const url = new URL(location.href);
+    url.searchParams.set('plantilla',fields.template.value);
+    url.searchParams.delete('vista');
+    if (!token) url.hash = editor.id;
+    if (url.href !== location.href) history.pushState(null,'',url);
+    updateEstimate();
+    saveDraft();
+    activeStep = 'info';
+    setEditor(true,true);
+  }
+
+  function backToCatalog() {
+    const url = new URL(location.href);
+    if (token) url.searchParams.set('vista','plantillas');
+    else url.hash = 'plantillas';
+    history.pushState(null,'',url);
+    setEditor(false);
+    const target = byId('templates-title');
+    target.tabIndex = -1;
+    target.focus({preventScroll:true});
+    byId('plantillas').scrollIntoView({block:'start',behavior:'instant'});
+  }
+
+  function applyLocation() {
+    const params = new URLSearchParams(location.search);
+    setEditor(location.hash === '#'+editor.id || Boolean(token) && params.get('vista') !== 'plantillas');
+  }
+
+  navigation.addEventListener('click',event => {
+    const button = event.target.closest('[data-step]');
+    if (button) showStep(button.dataset.step);
+  });
+  continueButton.addEventListener('click',() => {
+    const index = stepButtons.findIndex(button => button.dataset.step === activeStep);
+    if (index < stepButtons.length - 1) showStep(stepButtons[index + 1].dataset.step);
+  });
+  largeScreen.addEventListener('change',() => {
+    if (largeScreen.matches) queuePreview();
+    else {
+      liveFrame?.remove();
+      liveFrame = null;
+    }
+  });
+  function followLocation() {
+    const currentGrant = new URLSearchParams(location.hash.slice(1)).get('acceso');
+    if (currentGrant && currentGrant !== token) {
+      location.reload();
+      return;
+    }
+    applyLocation();
+  }
+  window.addEventListener('popstate',followLocation);
+  window.addEventListener('hashchange',followLocation);
+  applyLocation();
+
+  function openPhone(template, mode, opener, desktop = false) {
+    if (!template || phone.open) return;
+    trigger = opener;
+    phoneMode = mode;
+    phoneTemplate = template;
+    byId('phone-title').textContent = desktop ? 'Vista como computadora' : 'Vista en teléfono';
+    phone.classList.toggle('wide-preview',desktop);
+    byId('phone-template').textContent = template.name;
+    const full = byId('phone-full');
+    full.hidden = mode === 'draft';
+    const sample = `invitacion.html?plantilla=${template.id}`;
+    full.href = sample;
+    const frame = document.createElement('iframe');
+    frame.title = 'Invitación en tamaño de teléfono';
+    frame.referrerPolicy = 'no-referrer';
+    if (mode === 'draft') {
+      frame.setAttribute('sandbox','allow-same-origin');
+      frame.srcdoc = draftPage(template);
+    } else {
+      frame.src = sample + '&vista=telefono';
+    }
+    screen.replaceChildren(frame);
+    phoneAction.textContent = mode === 'sample' ? 'Crear con esta plantilla' : authorized ? 'Publicar mi invitación' : 'Cotizar esta invitación';
+    phoneAction.disabled = completed && mode === 'draft';
+    phone.showModal();
+    if (desktop) {
+      phoneResize = new ResizeObserver(() => {
+        screen.style.setProperty('--desktop-scale',String(Math.min(1,screen.clientWidth / 1060)));
+      });
+      phoneResize.observe(screen);
+    }
+  }
+
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-preview-template]');
+    if (button) openPhone(definition(button.dataset.previewTemplate),'sample',button);
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (anchor.hash === '#' + editor.id) {
+      event.preventDefault();
+      openEditor();
+    } else if (anchor.matches('#editor-back, [data-editor-back]')) {
+      event.preventDefault();
+      backToCatalog();
+    } else if (token) {
+      // Keep the authorization fragment when jumping within the catalog.
+      const target = byId(anchor.hash.slice(1));
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView();
+      if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+      target.focus({preventScroll:true});
+    }
+  });
+  byId('draft-preview').addEventListener('click',event => openPhone(definition(fields.template.value),'draft',event.currentTarget));
+  byId('desktop-preview').addEventListener('click',event => openPhone(definition(fields.template.value),'draft',event.currentTarget,true));
+  byId('close-phone').addEventListener('click',() => phone.close());
+  phone.addEventListener('close',() => {
+    phoneResize?.disconnect();
+    screen.style.removeProperty('--desktop-scale');
+    screen.replaceChildren();
+    trigger?.focus({preventScroll:true});
+  });
+  phoneAction.addEventListener('click',() => {
+    const mode = phoneMode;
+    const template = phoneTemplate;
+    phone.close();
+    requestAnimationFrame(() => {
+      if (mode === 'sample') {
+        openEditor(template);
+        fields.names.focus({preventScroll:true});
+      } else if (authorized) {
+        showStep('review');
+        form.requestSubmit(publish);
+      } else {
+        quote.click();
+      }
+    });
+  });
+
+  async function confirmAccess() {
+    if (!token) return;
+    if (!validToken) {
+      gate.textContent = 'El enlace privado es inválido. Pide uno nuevo a KR.';
+      return;
+    }
+    gate.textContent = 'Comprobando tu enlace privado…';
+    try {
+      const response = await fetch(publisher + '/api/invitaciones/acceso',{
+        headers:{Authorization:'Bearer ' + token},credentials:'omit',cache:'no-store'
+      });
+      if (response.status === 403) throw new Error('Este enlace venció, se usó o es inválido. Pide uno nuevo a KR.');
+      if (!response.ok) throw new Error('No se pudo comprobar el enlace. Vuelve a cargar esta página.');
+      authorized = true;
+      gate.textContent = 'Enlace autorizado. Puedes publicar tu invitación.';
+      publish.hidden = false;
+      byId('client-visibility').hidden = false;
+      quote.hidden = true;
+    } catch (error) {
+      gate.textContent = error instanceof TypeError ? 'No pudimos conectar con el publicador. Intenta recargar la página.' : error.message;
+    }
+  }
+
+  function showField(field) {
+    showStep(field.closest('[data-pane]').dataset.pane);
+    const details = field.closest('details');
+    if (details) details.open = true;
+    field.focus();
+  }
+
+  form.addEventListener('submit',async event => {
     event.preventDefault();
+    if (!authorized || publish.disabled || completed || activeStep !== 'review') return;
+    await fileStore.ready;
     if (publish.disabled || completed) return;
-    const values = Object.fromEntries(new FormData(form));
-    values.gallery = values.gallery.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-    KRPlaces.includeCoordinates(form, values);
+    if (fileStore.isBusy()) {
+      status.textContent = 'Espera a que terminen de prepararse los archivos.';
+      return;
+    }
+    const invalid = [...fields].find(field => field.willValidate && !field.validity.valid);
+    if (invalid) {
+      showField(invalid);
+      invalid.reportValidity();
+      return;
+    }
+    const values = readFields(true);
+    if (!values.names.trim()) {
+      status.textContent = 'Escribe los nombres o el título del evento.';
+      showField(fields.names);
+      return;
+    }
+    if (coordinateFields.some(field => field.value) && !locationData()) {
+      showField(fields.latitude);
+      status.textContent = 'Completa las dos coordenadas o elige un lugar del mapa.';
+      return;
+    }
+    const media = fileStore.entries(selectedExtra('gallery'));
+    const incomplete = extras.find(extra => selectedExtra(extra.id) && (extra.id === 'gallery'
+      ? !media.some(([slot]) => slot !== 'cover')
+      : !extra.fields.some(name => Array.isArray(values[name]) ? values[name].length : values[name]?.trim())));
+    if (incomplete) {
+      showStep(byId('feature-' + incomplete.id).closest('[data-pane]').dataset.pane);
+      byId('feature-' + incomplete.id).focus();
+      status.textContent = 'Completa ' + incomplete.name.toLowerCase() + ' o desmarca ese complemento.';
+      return;
+    }
     const payload = JSON.stringify(values);
-    if (attempt?.payload !== payload) attempt = { payload, key: crypto.randomUUID() };
+    if (attempt?.payload !== payload || !attempt.media.every(([slot,file],index) => media[index]?.[0] === slot && media[index]?.[1] === file) || attempt.media.length !== media.length) {
+      attempt = {payload,media,key:crypto.randomUUID()};
+    }
+    const headers = {Authorization:'Bearer ' + token,'Idempotency-Key':attempt.key};
+    let body = payload;
+    if (media.length) {
+      body = new FormData();
+      body.set('invitation',payload);
+      for (const [slot,file] of media) body.set(slot,file);
+    } else headers['Content-Type'] = 'application/json';
     publish.disabled = true;
     status.textContent = 'Publicando tu invitación…';
     try {
-      const response = await fetch(`${origin}/api/invitaciones`, {
-        method: 'POST', credentials: 'omit', cache: 'no-store',
-        headers: { Authorization: authorization, 'Content-Type': 'application/json', 'Idempotency-Key': attempt.key },
-        body: payload
+      const response = await fetch(publisher + '/api/invitaciones',{
+        method:'POST',credentials:'omit',cache:'no-store',
+        headers,body
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'No se pudo publicar la invitación.');
       completed = true;
       if (result.url) {
-        publishedLink.href = result.url;
+        const publishedUrl = new URL(result.url);
+        if (publishedUrl.origin !== new URL(publisher).origin || !publishedUrl.pathname.startsWith('/i/')) {
+          throw new Error('La invitación se publicó. Pide a KR el enlace de tu evento.');
+        }
+        resultLink.href = publishedUrl.href;
         byId('client-result').hidden = false;
         status.textContent = 'Tu invitación ya está publicada.';
-        publishedLink.focus();
+        resultLink.focus();
       } else {
         status.textContent = 'Esta invitación fue retirada. Contacta a KR para volver a publicarla.';
       }
@@ -110,14 +680,14 @@
     }
   });
 
-  byId('client-copy').addEventListener('click', async () => {
+  byId('client-copy').addEventListener('click',async () => {
     try {
-      await navigator.clipboard.writeText(publishedLink.href);
+      await navigator.clipboard.writeText(resultLink.href);
       status.textContent = 'Enlace copiado.';
     } catch {
       status.textContent = 'Abre la invitación y copia el enlace desde la barra de direcciones.';
     }
   });
-
   void confirmAccess();
+  fileStore.ready.then(() => queuePreview());
 })();
