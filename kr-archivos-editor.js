@@ -7,6 +7,7 @@
   const videoTypes = ['video/mp4','video/webm'];
   const inputs = {
     cover:['Foto de portada', imageTypes],
+    detail:['Foto independiente',imageTypes],
     'gallery-1':['Foto 1',imageTypes],
     'gallery-2':['Foto 2',imageTypes],
     'gallery-3':['Foto 3',imageTypes],
@@ -40,7 +41,7 @@
     let persisted = Promise.resolve();
     const ready = KRDraft.read(scope).then(async data => {
       const inherited = data == null && previousScope ? await KRDraft.read(previousScope) : null;
-      for (const [slot,file] of data || inherited || []) if (Object.hasOwn(inputs,slot) && !slotVersion.has(slot)) setFile(slot,file);
+      for (const [slot,file] of data || inherited || []) if (Object.hasOwn(inputs,slot) && !slotVersion.has(slot) && !(slot==='detail'&&previousScope)) setFile(slot,file);
       if (inherited?.length) await save();
     }).catch(() => {});
     function save() {

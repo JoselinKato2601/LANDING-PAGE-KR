@@ -16,11 +16,11 @@
   <script defer src="kr-lugares.js"></script>
   <script defer src="kr-borrador.js"></script>
   <script defer src="kr-qr.js"></script>
-  <script defer src="kr-archivos-editor.js?v=1"></script>
+  <script defer src="kr-archivos-editor.js?v=2"></script>
   <link rel="stylesheet" href="kr-autoservicio.css?v=2">
   <link rel="stylesheet" href="kr-entradas.css?v=1">
-  <script defer src="kr-autoservicio.js?v=3"></script>
-  <script defer src="kr-creacion.js?v=7"></script>
+  <script defer src="kr-autoservicio.js?v=4"></script>
+  <script defer src="kr-creacion.js?v=8"></script>
 </head>
 <body class="invitation-page">
   <a class="skip" href="#contenido">Ir al contenido</a>
@@ -171,7 +171,21 @@
               <header class="editor-pane-title"><h1 id="editor-cover-title" tabindex="-1">Portada</h1><p>Elige el diseño y cambia la foto si ya tienes una.</p></header>
               <label>Plantilla<select name="template" required></select></label>
               <div data-media-slot="cover"></div>
-              <div id="cover-position"><label>Encuadre vertical de portada<input id="cover-fit" type="range" min="0" max="100" value="50"></label></div>
+              <div id="cover-position">
+                <div class="invite-form-row">
+                  <label>Encuadre vertical<input id="cover-fit" type="range" min="0" max="100" value="50"></label>
+                  <label>Encuadre horizontal<input id="cover-fit-x" type="range" min="0" max="100" value="50"></label>
+                </div>
+                <details id="independent-photo">
+                  <summary>Agregar una foto independiente</summary>
+                  <div class="client-extra">
+                    <div data-media-slot="detail"></div>
+                    <label>Mostrar en<select id="detail-area"><option value="cover">Debajo de la portada</option><option value="welcome">Bienvenida</option><option value="details">Itinerario</option></select></label>
+                    <label>Tamaño de la foto<input id="detail-width" type="range" min="30" max="100" value="72"></label>
+                    <label>Descripción de la foto<input id="detail-alt" type="text" maxlength="100" placeholder="Ej. Los anfitriones en el jardín"></label>
+                  </div>
+                </details>
+              </div>
             </section>
             <section class="editor-pane" id="editor-location" data-pane="location" aria-labelledby="editor-location-title" hidden>
               <header class="editor-pane-title"><h1 id="editor-location-title" tabindex="-1">Ubicación</h1><p>Ayuda a tus invitados a encontrar el lugar.</p></header>
