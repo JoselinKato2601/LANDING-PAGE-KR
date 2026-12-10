@@ -50,7 +50,7 @@
   const catalog = document.querySelectorAll('[data-catalog-view]');
   const largeScreen = matchMedia('(min-width: 64rem)');
   const previewSections = {info:'preview-welcome',location:'preview-location',reply:'preview-cover',gallery:'preview-gallery',music:'preview-links',extras:'preview-program'};
-  let activeStep = 'info';
+  let activeStep = query.get('modo')==='diy'?'look':'info';
   let previewTimer;
   let liveFrame;
   let phoneMode;
@@ -455,11 +455,17 @@
     queuePreview();
   }
 
+  function setFlow(diy) {
+    const order=diy?['look','info','cover','location','reply','gallery','music','extras','sections','review']:stepButtons.map(button=>button.dataset.step);
+    for (const name of order) navigation.append(stepButtons.find(button=>button.dataset.step===name));
+  }
+
   function setEditor(open, focus = false) {
     byId('recibo').hidden = true;
     editor.hidden = !open;
     for (const section of catalog) section.hidden = open;
     if (open) {
+      setFlow(new URLSearchParams(location.search).get('modo')==='diy');
       showStep(activeStep,focus);
       editor.scrollIntoView({block:'start',behavior:'instant'});
     }
@@ -478,7 +484,7 @@
     if (url.href !== location.href) history.pushState(null,'',url);
     updateEstimate();
     saveDraft();
-    activeStep = 'info';
+    activeStep = mode==='diy'?'look':'info';
     setEditor(true,true);
   }
 
@@ -511,7 +517,7 @@
     if (button) showStep(button.dataset.step);
   });
   continueButton.addEventListener('click',() => {
-    const available = stepButtons.filter(button => !button.hidden);
+    const available = [...navigation.querySelectorAll('[data-step]:not([hidden])')];
     const index = available.findIndex(button => button.dataset.step === activeStep);
     if (index < available.length - 1) showStep(available[index + 1].dataset.step);
   });
@@ -669,7 +675,7 @@
       status.textContent = 'Completa las dos coordenadas o elige un lugar del mapa.';
       return;
     }
-    const media = fileStore.entries(selectedExtra('gallery'));
+    const media = fileStore.entries(selectedExtra('gallery')).filter(([slot])=>slot!=='detail');
     const incomplete = extras.find(extra => selectedExtra(extra.id) && (extra.id === 'gallery'
       ? !media.some(([slot]) => slot !== 'cover')
       : !extra.fields.some(name => Array.isArray(values[name]) ? values[name].length : values[name]?.trim())));
