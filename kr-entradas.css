@@ -1,0 +1,28 @@
+.wish-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:16px; margin-top:14px; }
+.wish-card { display:grid; gap:6px; align-content:start; padding:12px; border:1px solid var(--event-line,#d9cbc5); color:inherit; }
+.wish-card img { width:100%; aspect-ratio:4/3; object-fit:cover; }
+.wish-card .wish-action { text-decoration:underline; font-weight:700; }
+.kr-entry { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .kr-entry { display:grid; position:fixed; z-index:60; inset:0; place-items:center; overflow:hidden; pointer-events:none; animation:kr-entry-out 1.06s ease both; }
+  .kr-entry span { position:absolute; display:grid; place-items:center; width:clamp(50px,8vw,84px); height:clamp(50px,8vw,84px); border:1px solid white; color:#fff; background:#201719; font:italic 1.2rem Georgia,serif; border-radius:50%; }
+  .kr-entry[data-entry="envelope"] { background:var(--entry-main); }
+  .kr-entry[data-entry="envelope"] div { position:absolute; inset:8%; background:var(--entry-trim); clip-path:polygon(0 0,50% 52%,100% 0,100% 100%,0 100%); animation:kr-envelope .7s ease-in .14s both; }
+  .kr-entry[data-entry="envelope"] div+div { inset:17% 8% auto; height:62%; transform-origin:top; clip-path:polygon(0 0,100% 0,50% 76%); background:color-mix(in srgb,var(--entry-trim) 65%,white); animation:kr-flap .58s ease-in .15s both; }
+  .kr-entry[data-entry="envelope"] span::before,.kr-entry[data-entry="envelope"] span::after {
+    content:""; position:absolute; z-index:-1; width:77%; height:47%; border:5px solid var(--entry-trim);
+    border-radius:75% 40% 69% 35%; transform:translateX(-66%) rotate(24deg);
+  }
+  .kr-entry[data-entry="envelope"] span::after { transform:translateX(66%) rotate(-24deg) scaleX(-1); }
+  .kr-entry[data-entry="curtain"] div { position:absolute; top:0; bottom:0; left:0; width:50%; background:repeating-linear-gradient(90deg,var(--entry-main) 0%,var(--entry-trim) 12%,var(--entry-main) 21%); animation:kr-curtain-left .76s ease-in-out .13s both; }
+  .kr-entry[data-entry="curtain"] div+div { left:auto; right:0; animation-name:kr-curtain-right; }
+  .kr-entry[data-entry="photo"] { background:var(--entry-main); animation:kr-photo 1s ease-in-out both; }
+  .kr-entry[data-entry="photo"] div { width:82%; height:78%; border:2px solid var(--entry-trim); }
+  .kr-entry[data-entry="photo"] div+div { display:none; }
+  @keyframes kr-entry-out { 0%,42%{opacity:1;visibility:visible} 99%{opacity:0} to{opacity:0;visibility:hidden} }
+  @keyframes kr-envelope { to{ transform:translateY(101%); } }
+  @keyframes kr-flap { to{transform:perspective(600px) rotateX(105deg);opacity:0} }
+  @keyframes kr-curtain-left { to{translate:-100% 0} }
+  @keyframes kr-curtain-right { to{translate:100% 0} }
+  @keyframes kr-photo { 0%{clip-path:inset(0)} 100%{clip-path:inset(49.9% 50%);visibility:hidden} }
+}
