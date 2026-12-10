@@ -43,7 +43,11 @@ assets/                   Tipografías locales, licencias, dibujo de portada y s
 LEEME.txt                 Instrucciones y detalles del proyecto
 ```
 
-No requiere instalar paquetes ni configurar una base de datos. Las imágenes de producto se usan en los catálogos de muestra.
+La landing funciona como sitio estático. Las imágenes de producto se usan en los catálogos de muestra.
+
+## Publicador de invitaciones
+
+El catálogo enlaza al formulario que genera las invitaciones. El código del Worker, el editor privado, las migraciones de D1 y las pruebas están en [`publicador-invitaciones`](publicador-invitaciones/README.md).
 
 ## Contacto
 

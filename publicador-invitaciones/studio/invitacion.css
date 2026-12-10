@@ -1,0 +1,5 @@
+.published-invitation main { padding-top: clamp(1rem, 4vw, 3rem); }
+.published-invitation .event-section h3 { margin: 1.25rem 0 .25rem; }
+.published-invitation .preserve-lines { white-space: pre-wrap; overflow-wrap: anywhere; }
+.published-invitation .event-gallery img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 1rem; }
+.published-invitation h1 { overflow-wrap: anywhere; }

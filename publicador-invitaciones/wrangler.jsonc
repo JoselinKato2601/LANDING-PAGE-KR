@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kr-invitaciones",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-04-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": ["/", "/crear", "/admin", "/api/*", "/i/*"]
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "kr-invitaciones", "migrations_dir": "migrations" }],
+  "ratelimits": [
+    { "name": "PUBLISH_LIMIT", "namespace_id": "40129021", "simple": { "limit": 8, "period": 60 } },
+    { "name": "LOGIN_LIMIT", "namespace_id": "40129022", "simple": { "limit": 5, "period": 60 } }
+  ]
+}
