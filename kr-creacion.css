@@ -1,0 +1,10 @@
+.client-create [hidden] { display: none !important; }
+#client-design { position: relative; max-width: 24rem; margin: 1.5rem 0 0; }
+#client-design img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; border-radius: 1rem; }
+#client-design figcaption { position: absolute; bottom: .8rem; left: .8rem; padding: .4rem .75rem; border-radius: .4rem; background: #fff9f4; font-weight: 700; }
+.client-extra { display: grid; gap: .75rem; padding-top: .75rem; }
+.client-create details { border-top: 1px solid #e7d2c6; padding-top: .7rem; }
+.client-create summary { cursor: pointer; font-weight: 800; }
+.client-create .client-visibility { font-size: .87rem; }
+#client-result { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; }
+#client-copy { border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; }

@@ -45,6 +45,10 @@ LEEME.txt                 Instrucciones y detalles del proyecto
 
 No requiere instalar paquetes ni configurar una base de datos. Las imágenes de producto se usan en los catálogos de muestra.
 
+## Invitaciones
+
+`invitaciones.html` contiene el catálogo y la cotización. Un enlace privado abre el formulario de datos en esa misma página. El formulario envía la solicitud autorizada al publicador de Cloudflare, que reside en un proyecto independiente.
+
 ## Contacto
 
 - Teléfono y WhatsApp: **961 857 8982**
