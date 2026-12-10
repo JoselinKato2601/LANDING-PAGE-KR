@@ -168,5 +168,5 @@
     gallery:designs.map(photo=>({src:`assets/eventos/${photo.id}.webp`,alt:photo.alt})),
     clip:`assets/eventos/${base.id}.mp4`
   })));
-  globalThis.KREvents = {categories:data.map(({id,plural})=>({id,plural})),templates};
+  window.KREvents = {categories:data.map(({id,plural})=>({id,plural})),templates};
 })();
