@@ -8,12 +8,12 @@
   <title>Invitaciones digitales personalizadas | KR</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="kr-estudio.css?v=10">
-  <link rel="stylesheet" href="kr-invitaciones.css?v=1">
-  <link rel="stylesheet" href="kr-plantillas.css?v=3">
+  <link rel="stylesheet" href="kr-invitaciones.css?v=2">
+  <link rel="stylesheet" href="kr-plantillas.css?v=5">
+  <link rel="stylesheet" href="kr-creacion.css?v=2">
   <script defer src="eventos-datos.js?v=2"></script>
-  <link rel="stylesheet" href="kr-creacion.css">
-  <script defer src="kr-invitaciones.js?v=3"></script>
-  <script defer src="kr-creacion.js"></script>
+  <script defer src="kr-invitaciones.js?v=4"></script>
+  <script defer src="kr-creacion.js?v=2"></script>
 </head>
 <body class="invitation-page">
   <a class="skip" href="#contenido">Ir al contenido</a>
@@ -23,7 +23,8 @@
       <nav class="invite-nav" aria-label="Navegación de invitaciones">
         <a href="index.html">Proyectos a medida</a>
         <a href="#plantillas">Plantillas</a>
-        <a href="#cotizar-invitacion" class="button invite-button">Cotizar</a>
+        <a href="#precios">Precios</a>
+        <a href="#cotizar-invitacion" class="button invite-button">Crear invitación</a>
       </nav>
     </div>
   </header>
@@ -31,11 +32,11 @@
   <main id="contenido">
     <section class="invite-hero container" aria-labelledby="invite-title">
       <div class="invite-hero-copy">
-        <h1 id="invite-title">Invitaciones digitales <em>a tu medida.</em></h1>
-        <p>Diseñamos una página para tu celebración, con los nombres, colores, fotos y detalles que tú elijas. Tus invitados reciben un enlace con todo lo que necesitan para acompañarte.</p>
+        <h1 id="invite-title">Una invitación que se sienta <em>tuya.</em></h1>
+        <p>Elige un diseño, añade los detalles de tu evento y revisa cómo se verá en el celular. Cuando esté lista, comparte un solo enlace con tus invitados.</p>
         <div class="invite-actions">
-          <a href="#plantillas" class="button invite-button">Explorar plantillas</a>
-          <a href="#cotizar-invitacion" class="invite-text-link">Cotizar mi invitación</a>
+          <a href="#cotizar-invitacion" class="button invite-button">Crear mi invitación</a>
+          <a href="#plantillas" class="invite-text-link">Explorar plantillas</a>
         </div>
       </div>
       <figure class="invite-sample">
@@ -44,6 +45,7 @@
           <span>Invitación de muestra</span>
           <strong>Elena <i>&amp;</i> Mateo</strong>
           <span>Boda · 12 de junio · 18:00</span>
+          <button type="button" class="invite-text-link preview-cover" data-preview-template="boda-hacienda">Ver en teléfono</button>
         </figcaption>
       </figure>
     </section>
@@ -52,7 +54,7 @@
       <div class="container">
         <div class="template-catalog-heading">
           <h2 id="templates-title">Encuentra un diseño para tu evento</h2>
-          <p>Abre una invitación completa y pruébala como si fueras invitado.</p>
+          <p>Compara estilos y abre la vista de teléfono cuando quieras probar un diseño.</p>
         </div>
         <div class="template-filters" id="template-filters" aria-label="Filtrar por tipo de evento" role="group"></div>
         <p class="visually-hidden" id="template-count" role="status"></p>
@@ -61,160 +63,107 @@
       </div>
     </section>
 
-    <section class="container invite-details" id="que-incluye" aria-labelledby="invite-details-title">
-      <div class="invite-details-heading">
-        <h2 id="invite-details-title">¿Qué puede incluir tu invitación?</h2>
-        <p>Elige lo que necesites para que tus invitados sepan cómo llegar, qué esperar y cómo sumarse a la celebración.</p>
-      </div>
-      <div class="invite-detail-grid">
-        <article>
-          <h3>Quién celebra y cuándo</h3>
-          <p>Nombres de las personas festejadas y anfitrionas, mensaje de bienvenida, fecha, hora e itinerario.</p>
-        </article>
-        <article>
-          <h3>Lugar y cómo llegar</h3>
-          <p>Dirección, mapa, indicaciones de estacionamiento y ubicaciones distintas para la ceremonia y la recepción, si aplica.</p>
-        </article>
-        <article>
-          <h3>Fotos, videos y música</h3>
-          <p>Portada con foto o video, galería, playlist de Spotify y un enlace a tu carpeta de Drive para reunir las fotos de tus invitados.</p>
-        </article>
-        <article>
-          <h3>Mesa de regalos</h3>
-          <p>Enlaces a tus listas de regalos y las indicaciones que quieras compartir con tus invitados.</p>
-        </article>
-        <article>
-          <h3>Confirmación de asistencia</h3>
-          <p>Respuestas por formulario o WhatsApp, con opciones para indicar acompañantes y necesidades alimentarias.</p>
-        </article>
-        <article>
-          <h3>Extras a tu medida</h3>
-          <p>Cuenta regresiva, código de vestimenta, recordatorio para el calendario, código QR o un espacio para dejar mensajes.</p>
-        </article>
+    <section class="invite-pricing" id="precios" aria-labelledby="price-title">
+      <div class="container invite-price-layout">
+        <div>
+          <h2 id="price-title">Tu evento, tus detalles.</h2>
+          <p>Tu invitación incluye diseño, portada, fecha, lugar y un enlace para compartir. Suma los complementos que necesites y ve cómo cambia el total.</p>
+        </div>
+        <div class="invite-price-start">
+          <p class="price-label">Precio de referencia desde</p>
+          <p class="price-display">$149 <span>MXN</span></p>
+          <a href="#cotizar-invitacion" class="invite-text-link">Armar y cotizar mi invitación</a>
+        </div>
       </div>
     </section>
 
     <section class="invite-quote client-create" id="cotizar-invitacion" aria-labelledby="invite-quote-title">
       <div class="container invite-quote-inner">
         <div class="invite-quote-copy">
-          <h2 id="invite-quote-title">Cuéntanos qué vas a celebrar.</h2>
-          <p id="client-quote-description">Dinos el tipo de evento, la fecha si ya la tienes y los detalles que te gustaría incluir. Con eso podemos prepararte una cotización.</p>
-          <a id="client-direct-quote" class="invite-text-link" href="https://wa.me/529618578982?text=Hola%2C%20KR.%20Me%20interesa%20una%20invitaci%C3%B3n%20digital." target="_blank" rel="noopener noreferrer">Escribir directamente por WhatsApp</a>
-          <p id="client-access-status" class="invite-status" role="status" hidden></p>
-          <figure id="client-design" hidden>
-          <img id="client-cover" src="assets/eventos/boda-hacienda.webp" width="640" height="640" alt="">
-          <figcaption id="client-design-name"></figcaption>
-        </figure>
+          <h2 id="invite-quote-title">Arma tu invitación</h2>
+          <p>Personaliza la plantilla y ábrela en la vista de teléfono. Cuando tengas el enlace privado de KR, podrás publicarla aquí mismo.</p>
+          <p id="client-access-status" class="invite-status" role="status"></p>
+          <div class="build-summary">
+            <h3>Tu estimado</h3>
+            <output id="build-total" for="feature-program feature-reply feature-gallery feature-music feature-album feature-gifts" aria-live="polite">$149 MXN</output>
+            <ul id="build-price-details"><li><span>Invitación base</span><span>$149</span></li></ul>
+            <p>Pago único estimado. KR confirma el precio antes de habilitar la publicación.</p>
+          </div>
         </div>
-        <form class="invite-form" id="invitation-form">
-          <p id="chosen-template" class="invite-chosen" role="status" hidden></p>
-          <label for="invite-name">Tu nombre</label>
-          <input id="invite-name" name="name" autocomplete="name" maxlength="80" required>
+        <form class="invite-form" id="client-request" method="post">
+          <h3>Datos del evento</h3>
           <div class="invite-form-row">
-            <div>
-              <label for="invite-event">Tipo de evento</label>
-              <select id="invite-event" name="event" required>
-                <option value="">Elige un evento</option>
-                <option>Boda</option>
-                <option>Cumpleaños</option>
-                <option>XV años</option>
-                <option>Baby shower</option>
-                <option>Graduación</option>
-                <option>Bautizo</option>
-                <option>Aniversario</option>
-                <option>Otro evento</option>
-              </select>
-            </div>
-            <div>
-              <label for="invite-date">Fecha <span>(opcional)</span></label>
-              <input type="date" id="invite-date" name="date">
-            </div>
+            <label>Plantilla<select name="template" required></select></label>
+            <label>Nombres o título<input name="names" maxlength="100" autocomplete="off" placeholder="Ej. Ana y Luis" required></label>
           </div>
-          <fieldset>
-            <legend>¿Qué te gustaría incluir? <span>(opcional)</span></legend>
-            <div class="invite-options">
-              <label><input type="checkbox" name="feature" value="Mesa de regalos"> Mesa de regalos</label>
-              <label><input type="checkbox" name="feature" value="Galería y video"> Galería y video</label>
-              <label><input type="checkbox" name="feature" value="Álbum compartido de Drive"> Álbum compartido de Drive</label>
-              <label><input type="checkbox" name="feature" value="Spotify o lista de música"> Spotify o lista de música</label>
-              <label><input type="checkbox" name="feature" value="Mapa e itinerario"> Mapa e itinerario</label>
-              <label><input type="checkbox" name="feature" value="Confirmación de asistencia"> Confirmación de asistencia</label>
-              <label><input type="checkbox" name="feature" value="Extras personalizados"> Extras personalizados</label>
-            </div>
-          </fieldset>
-          <label for="invite-notes">Detalles del evento <span>(opcional)</span></label>
-          <textarea id="invite-notes" name="notes" rows="3" maxlength="1000" placeholder="Por ejemplo, quién celebra, dónde será y qué estilo te gusta"></textarea>
-          <button class="button invite-button" type="submit">Preparar mensaje de cotización</button>
-          <p id="invitation-status" class="invite-status" role="status"></p>
-          <div class="invite-preview" id="invitation-preview" hidden>
-            <h3>Tu mensaje para KR</h3>
-            <p id="invitation-message"></p>
-            <a class="button invite-button" id="invitation-whatsapp" target="_blank" rel="noopener noreferrer">Abrir WhatsApp con mi mensaje</a>
+          <div class="invite-form-row">
+            <label>Fecha<input name="date" type="date"></label>
+            <label>Hora local<input name="time" type="time"></label>
           </div>
-          <noscript><p>Usa el enlace directo de WhatsApp para solicitar tu cotización.</p></noscript>
-        </form>
-        <form class="invite-form" id="client-request" method="post" hidden>
-        <div class="invite-form-row">
-          <label>Plantilla<select name="template" required></select></label>
-          <label>Nombres o título del evento<input name="names" maxlength="100" placeholder="Ej. Ana y Luis" required></label>
-        </div>
-        <div class="invite-form-row">
-          <label>Fecha del evento<input name="date" type="date"></label>
-          <label>Hora local<input name="time" type="time"></label>
-        </div>
-        <div class="invite-form-row">
-          <label>Lugar del evento<input name="venue" maxlength="160"></label>
-          <label>Dirección<input name="address" maxlength="300"></label>
-        </div>
-        <label>Mensaje de bienvenida<textarea name="message" maxlength="1500" rows="3"></textarea></label>
-        <details>
-          <summary>Ubicación, confirmación y detalles</summary>
-          <div class="client-extra">
-            <label>Enlace de Google Maps<input name="map" type="url" maxlength="1000" placeholder="https://maps.app.goo.gl/…"></label>
-            <label>Mapa insertado <span>(opcional)</span><textarea name="mapEmbed" maxlength="4000" rows="2" placeholder="Pega el enlace o código de Compartir → Insertar un mapa"></textarea></label>
-            <div class="invite-form-row">
+          <label>Mensaje de bienvenida<textarea name="message" maxlength="1500" rows="2"></textarea></label>
+
+          <details>
+            <summary>Portada y ubicación</summary>
+            <div class="client-extra">
+              <label>Enlace a tu foto de portada<input name="image" type="url" maxlength="1000" placeholder="https://"></label>
+              <div class="invite-form-row">
+                <label>Lugar del evento<input name="venue" maxlength="160"></label>
+                <label>Dirección<input name="address" maxlength="300"></label>
+              </div>
+              <label>Enlace de Google Maps<input name="map" type="url" maxlength="1000" placeholder="https://"></label>
+              <label>Mapa dentro de la invitación<textarea name="mapEmbed" maxlength="4000" rows="2" placeholder="Pega el enlace o código de Compartir → Insertar un mapa"></textarea></label>
               <label>Anfitriones<input name="hosts" maxlength="160"></label>
-              <label>Vestimenta<input name="dress" maxlength="160"></label>
             </div>
-            <label>Itinerario<textarea name="itinerary" maxlength="1000" rows="3"></textarea></label>
-            <label>Enlace para confirmar asistencia<input name="reply" type="url" maxlength="1000" placeholder="https://"></label>
-          </div>
-        </details>
-        <details>
-          <summary>Fotos, regalos y música</summary>
-          <div class="client-extra">
-            <label>Enlace de la foto de portada<input name="image" type="url" maxlength="1000" placeholder="https://"></label>
-            <label>Galería<textarea name="gallery" maxlength="4010" rows="3" placeholder="Hasta cuatro enlaces HTTPS, uno por línea"></textarea></label>
-            <div class="invite-form-row">
-              <label>Álbum compartido<input name="album" type="url" maxlength="1000" placeholder="https://"></label>
-              <label>Mesa de regalos<input name="gifts" type="url" maxlength="1000" placeholder="https://"></label>
+          </details>
+
+          <fieldset class="build-features">
+            <legend>Complementos opcionales</legend>
+            <div id="build-features"></div>
+          </fieldset>
+          <details>
+            <summary>Contacto y notas para KR</summary>
+            <div class="client-extra">
+              <label>Correo de contacto<input name="email" type="email" maxlength="254" autocomplete="email"></label>
+              <label>Notas para el equipo<textarea name="notes" maxlength="1500" rows="2"></textarea></label>
             </div>
-            <label>Música<input name="music" type="url" maxlength="1000" placeholder="https://"></label>
+          </details>
+
+          <p class="build-inline-total">Estimado <strong id="build-inline-total">$149 MXN</strong></p>
+          <div class="build-actions">
+            <button type="button" class="build-secondary" id="draft-preview">Ver en teléfono</button>
+            <button type="button" class="build-link" id="save-draft">Guardar borrador</button>
+            <a class="button invite-button" id="client-quote" target="_blank" rel="noopener noreferrer" href="https://wa.me/529618578982">Cotizar por WhatsApp</a>
+            <button class="button invite-button" id="client-submit" type="submit" hidden>Publicar mi invitación</button>
           </div>
-        </details>
-        <details>
-          <summary>Contacto y notas para KR</summary>
-          <div class="client-extra">
-            <label>Correo de contacto<input name="email" type="email" maxlength="254" autocomplete="email"></label>
-            <label>Notas para el equipo<textarea name="notes" maxlength="1500" rows="3"></textarea></label>
+          <p class="client-visibility" id="client-visibility" hidden>Los datos del evento serán visibles para quien tenga el enlace. Tu correo y tus notas solo se muestran a KR.</p>
+          <p id="client-submit-status" class="invite-status" role="status"></p>
+          <div class="invite-preview" id="client-result" hidden>
+            <a class="button invite-button" id="client-published" target="_blank" rel="noopener noreferrer">Abrir invitación publicada</a>
+            <button type="button" class="invite-text-link" id="client-copy">Copiar enlace</button>
           </div>
-        </details>
-        <p class="client-visibility">Los datos del evento serán públicos para quien tenga el enlace. Tu correo y tus notas quedarán con KR.</p>
-        <button class="button invite-button" type="submit">Publicar mi invitación</button>
-        <p id="client-submit-status" class="invite-status" role="status"></p>
-        <div class="invite-preview" id="client-result" hidden>
-          <a class="button invite-button" id="client-published" target="_blank" rel="noopener noreferrer">Abrir invitación</a>
-          <button type="button" class="invite-text-link" id="client-copy">Copiar enlace</button>
-        </div>
-      </form>
+          <noscript><p>Activa JavaScript para elegir tu plantilla. También puedes <a href="https://wa.me/529618578982">escribirnos por WhatsApp</a>.</p></noscript>
+        </form>
       </div>
     </section>
+
+    <dialog class="phone-dialog" id="phone-dialog" aria-labelledby="phone-title">
+      <header>
+        <div><h2 id="phone-title">Vista en teléfono</h2><p id="phone-template"></p></div>
+        <button type="button" class="build-secondary" id="close-phone">Cerrar</button>
+      </header>
+      <div class="phone-frame" id="phone-frame"></div>
+      <footer>
+        <a class="build-link" id="phone-full">Abrir ejemplo completo</a>
+        <button class="button invite-button" type="button" id="phone-create">Crear con esta plantilla</button>
+      </footer>
+    </dialog>
   </main>
 
   <footer class="invite-footer">
     <div class="container invite-footer-inner">
       <a class="invite-brand" href="invitaciones.html"><strong>KR</strong><span>Invitaciones</span></a>
       <a href="index.html" class="invite-text-link">Volver a Proyectos a medida</a>
+      <a href="https://kr-invitaciones.kr-publicador-invitaciones.workers.dev/crear" class="invite-text-link" target="_blank" rel="noopener noreferrer">Acceso del equipo</a>
     </div>
   </footer>
 </body>
