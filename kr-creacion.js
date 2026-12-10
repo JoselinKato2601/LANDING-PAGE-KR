@@ -24,6 +24,15 @@
   let completed = false;
   const authorization = `Bearer ${token}`;
 
+  KRPlaces.connect(form, async term => {
+    const response = await fetch(`${origin}/api/invitaciones/lugares?q=${encodeURIComponent(term)}`, {
+      headers: { Authorization: authorization }, credentials: 'omit', cache: 'no-store'
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'No se pudo buscar el lugar.');
+    return data.places;
+  });
+
   function renderTemplate() {
     const template = templates.find(item => item.id === form.elements.template.value);
     if (!template) return;
@@ -69,6 +78,7 @@
     if (publish.disabled || completed) return;
     const values = Object.fromEntries(new FormData(form));
     values.gallery = values.gallery.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    KRPlaces.includeCoordinates(form, values);
     const payload = JSON.stringify(values);
     if (attempt?.payload !== payload) attempt = { payload, key: crypto.randomUUID() };
     publish.disabled = true;

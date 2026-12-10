@@ -8,3 +8,7 @@
 .client-create .client-visibility { font-size: .87rem; }
 #client-result { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; }
 #client-copy { border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; }
+.place-results { display: grid; gap: .4rem; list-style: none; padding: 0; margin: .55rem 0; }
+.place-option { width: 100%; padding: .55rem .7rem; border: 1px solid #e7d2c6; border-radius: .5rem; background: #fff9f4; color: inherit; cursor: pointer; text-align: left; }
+.place-option span { display: block; font-size: .88rem; }
+[data-place-button] { margin-top: .45rem; }

@@ -11,9 +11,10 @@
   <link rel="stylesheet" href="kr-invitaciones.css?v=1">
   <link rel="stylesheet" href="kr-plantillas.css?v=3">
   <script defer src="eventos-datos.js?v=2"></script>
-  <link rel="stylesheet" href="kr-creacion.css">
+  <link rel="stylesheet" href="kr-creacion.css?v=2">
   <script defer src="kr-invitaciones.js?v=3"></script>
-  <script defer src="kr-creacion.js"></script>
+  <script defer src="kr-lugares.js"></script>
+  <script defer src="kr-creacion.js?v=2"></script>
 </head>
 <body class="invitation-page">
   <a class="skip" href="#contenido">Ir al contenido</a>
@@ -166,6 +167,16 @@
           <label>Lugar del evento<input name="venue" maxlength="160"></label>
           <label>Dirección<input name="address" maxlength="300"></label>
         </div>
+        <div data-place-search>
+          <label>Busca el lugar por nombre o dirección<input data-place-query maxlength="180" placeholder="Ej. Palacio de Bellas Artes, Ciudad de México"></label>
+          <button class="button invite-button" type="button" data-place-button>Buscar lugar</button>
+          <p class="invite-status" data-place-status role="status"></p><ul class="place-results" data-place-results></ul>
+          <small>Lugares de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>.</small>
+        </div>
+        <details><summary>Ingresar coordenadas</summary><div class="invite-form-row">
+          <label>Latitud<input name="latitude" type="number" min="-90" max="90" step="any"></label>
+          <label>Longitud<input name="longitude" type="number" min="-180" max="180" step="any"></label>
+        </div></details>
         <label>Mensaje de bienvenida<textarea name="message" maxlength="1500" rows="3"></textarea></label>
         <details>
           <summary>Ubicación, confirmación y detalles</summary>
@@ -189,7 +200,7 @@
               <label>Álbum compartido<input name="album" type="url" maxlength="1000" placeholder="https://"></label>
               <label>Mesa de regalos<input name="gifts" type="url" maxlength="1000" placeholder="https://"></label>
             </div>
-            <label>Música<input name="music" type="url" maxlength="1000" placeholder="https://"></label>
+              <label>Playlist de Spotify o enlace de música<input name="music" type="url" maxlength="1000" placeholder="https://open.spotify.com/playlist/…"></label>
           </div>
         </details>
         <details>
