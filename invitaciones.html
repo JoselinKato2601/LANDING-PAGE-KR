@@ -14,7 +14,9 @@
   <link rel="stylesheet" href="kr-creacion.css?v=2">
   <script defer src="kr-invitaciones.js?v=3"></script>
   <script defer src="kr-lugares.js"></script>
-  <script defer src="kr-creacion.js?v=2"></script>
+  <script defer src="kr-creacion.js?v=3"></script>
+  <link rel="stylesheet" href="kr-compra.css">
+  <script defer src="kr-compra.js"></script>
 </head>
 <body class="invitation-page">
   <a class="skip" href="#contenido">Ir al contenido</a>
@@ -36,6 +38,7 @@
         <p>Diseñamos una página para tu celebración, con los nombres, colores, fotos y detalles que tú elijas. Tus invitados reciben un enlace con todo lo que necesitan para acompañarte.</p>
         <div class="invite-actions">
           <a href="#plantillas" class="button invite-button">Explorar plantillas</a>
+          <a href="#compra" class="invite-text-link">Comprar en línea</a>
           <a href="#cotizar-invitacion" class="invite-text-link">Cotizar mi invitación</a>
         </div>
       </div>
@@ -93,6 +96,107 @@
           <p>Cuenta regresiva, código de vestimenta, recordatorio para el calendario, código QR o un espacio para dejar mensajes.</p>
         </article>
       </div>
+    </section>
+
+    <section class="container invite-purchase" id="compra" aria-labelledby="purchase-title">
+      <h2 id="purchase-title">Compra tu invitación en línea</h2>
+      <p id="purchase-availability" class="invite-status" role="status">La compra en línea aún no está disponible. Puedes <a href="#cotizar-invitacion">solicitar una cotización</a>.</p>
+      <p id="purchase-test" class="invite-status" hidden>Prueba local con precios simulados. El checkout no realiza cobros.</p>
+      <div class="purchase-layout" id="purchase-builder" hidden>
+        <form class="invite-form" id="purchase-request" method="post">
+          <div class="invite-form-row">
+            <label>Plantilla<select name="template" required></select></label>
+            <label>Nombres o título del evento<input name="names" maxlength="100" required></label>
+          </div>
+          <div class="invite-form-row">
+            <label>Fecha del evento<input name="date" type="date" max="2099-12-31" required></label>
+            <label>Hora del evento<input name="time" type="time"></label>
+          </div>
+          <div class="invite-form-row">
+            <label>Meses de vigencia antes del evento<input name="monthsBefore" type="number" min="0" max="24" step="1" required></label>
+            <label>Meses de vigencia después del evento<input name="monthsAfter" type="number" min="0" max="24" step="1" required></label>
+          </div>
+          <p class="invite-status" id="purchase-included"></p>
+          <label>Correo de contacto<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+          <label>Mensaje de bienvenida<textarea name="message" maxlength="1500" rows="3"></textarea></label>
+          <details>
+            <summary>Ubicación y detalles del evento</summary>
+            <div class="client-extra">
+              <div class="invite-form-row">
+                <label>Lugar del evento<input name="venue" maxlength="160"></label>
+                <label>Dirección<input name="address" maxlength="300"></label>
+              </div>
+              <div data-place-search>
+                <label>Busca el lugar por nombre o dirección<input data-place-query maxlength="180"></label>
+                <button class="button invite-button" type="button" data-place-button>Buscar lugar</button>
+                <p class="invite-status" data-place-status role="status"></p><ul class="place-results" data-place-results></ul>
+                <small>Lugares de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>.</small>
+              </div>
+              <div class="invite-form-row">
+                <label>Latitud<input name="latitude" type="number" min="-90" max="90" step="any"></label>
+                <label>Longitud<input name="longitude" type="number" min="-180" max="180" step="any"></label>
+              </div>
+              <label>Enlace de Google Maps<input name="map" type="url" maxlength="1000"></label>
+              <label>Mapa insertado<textarea name="mapEmbed" maxlength="4000" rows="2" placeholder="Pega el enlace o código de Compartir → Insertar un mapa"></textarea></label>
+              <div class="invite-form-row">
+                <label>Anfitriones<input name="hosts" maxlength="160"></label>
+                <label>Vestimenta<input name="dress" maxlength="160"></label>
+              </div>
+              <label>Itinerario<textarea name="itinerary" maxlength="1000" rows="3"></textarea></label>
+              <label>Enlace para confirmar asistencia<input name="reply" type="url" maxlength="1000"></label>
+              <label>Mesa de regalos<input name="gifts" type="url" maxlength="1000"></label>
+              <label>Álbum compartido<input name="album" type="url" maxlength="1000"></label>
+              <label>Playlist de Spotify o enlace de música<input name="music" type="url" maxlength="1000"></label>
+            </div>
+          </details>
+          <details>
+            <summary>Foto de portada, carrusel y video</summary>
+            <div class="client-extra">
+              <p class="invite-status" id="purchase-photo-help">Las fotos están incluidas. Sube un archivo o usa un enlace HTTPS por espacio.</p>
+              <div id="purchase-photos"></div>
+              <label>Ubicación del video <span>(costo adicional)</span>
+                <select name="videoSlot">
+                  <option value="">Sin video</option>
+                  <option value="cover">Fondo de portada</option>
+                  <option value="gallery">Carrusel</option>
+                </select>
+              </label>
+              <label id="purchase-video-url" hidden>Enlace directo al video MP4 o WebM<input name="video" type="url" maxlength="1000" disabled></label>
+              <label id="purchase-video-position" hidden>Espacio del carrusel para el video<select name="videoPosition" disabled></select></label>
+            </div>
+          </details>
+          <p class="client-visibility">Los datos del evento serán visibles para quien tenga el enlace durante la vigencia. Tu correo queda con KR.</p>
+          <button class="button invite-button" type="submit">Ver vista previa y precio</button>
+          <p class="invite-status" id="purchase-form-status" role="status"></p>
+        </form>
+        <section class="invite-form purchase-review" id="purchase-review" aria-labelledby="purchase-review-title" hidden>
+          <h3 id="purchase-review-title">Revisa tu invitación</h3>
+          <div class="purchase-devices" role="group" aria-label="Tamaño de la vista previa">
+            <button type="button" data-preview-width="390" aria-pressed="true">Celular</button>
+            <button type="button" data-preview-width="1024" aria-pressed="false">Computadora</button>
+          </div>
+          <div id="purchase-preview-area">
+            <div id="purchase-preview-size">
+              <iframe name="purchase-preview" id="purchase-preview-frame" title="Vista previa privada de tu invitación" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+            </div>
+          </div>
+          <h3>Vigencia del enlace</h3>
+          <p id="purchase-dates"></p>
+          <h3>Desglose del pago único</h3>
+          <dl class="purchase-prices" id="purchase-prices"></dl>
+          <button class="button invite-button" type="button" id="purchase-pay">Continuar al pago</button>
+          <p class="invite-status" id="purchase-pay-status" role="status"></p>
+        </section>
+      </div>
+      <section class="invite-form purchase-result" id="purchase-result" aria-labelledby="purchase-result-title" hidden>
+        <h3 id="purchase-result-title" tabindex="-1">Estado de tu compra</h3>
+        <p id="purchase-order-status" role="status"></p>
+        <div class="invite-actions">
+          <button class="button invite-button" type="button" id="purchase-refresh">Actualizar estado</button>
+          <a class="invite-text-link" id="purchase-resume" hidden>Volver al checkout</a>
+          <a class="button invite-button" id="purchase-open" target="_blank" rel="noopener noreferrer" hidden>Abrir mi invitación</a>
+        </div>
+      </section>
     </section>
 
     <section class="invite-quote client-create" id="cotizar-invitacion" aria-labelledby="invite-quote-title">

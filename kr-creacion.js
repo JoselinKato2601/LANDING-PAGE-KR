@@ -2,7 +2,10 @@
   'use strict';
 
   const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
-  const origin = local ? 'http://127.0.0.1:8787' : 'https://kr-invitaciones.kr-publicador-invitaciones.workers.dev';
+  const port = new URLSearchParams(location.search).get('publicador');
+  const localPort = /^[1-9]\d{0,4}$/.test(port || '') && Number(port) <= 65535 ? port : '8787';
+  const origin = local ? 'http://127.0.0.1:' + localPort : 'https://kr-invitaciones.kr-publicador-invitaciones.workers.dev';
+  window.KRPublisherOrigin = origin;
   const token = new URLSearchParams(location.hash.slice(1)).get('acceso');
   const selected = new URLSearchParams(location.search).get('plantilla');
   const { categories, templates } = KREvents;
