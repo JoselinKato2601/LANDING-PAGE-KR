@@ -1,6 +1,6 @@
 # KR Invitaciones
 
-El publicador reutiliza las plantillas de `landingPageKato`. Cada solicitud crea un registro en Cloudflare D1 y un enlace público `/i/<identificador>`. Un solo Cloudflare Worker sirve el catálogo, el formulario, el editor privado y todas las invitaciones. Las invitaciones recién recibidas aparecen en el editor.
+El publicador reutiliza las plantillas que están en la raíz del repositorio `LANDING-PAGE-KR`. Cada solicitud crea un registro en Cloudflare D1 y un enlace público `/i/<identificador>`. Un solo Cloudflare Worker sirve el catálogo, el formulario, el editor privado y todas las invitaciones. Las invitaciones recién recibidas aparecen en el editor.
 
 ## Probar el despliegue
 
