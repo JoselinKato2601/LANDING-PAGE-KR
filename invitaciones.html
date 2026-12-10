@@ -10,16 +10,17 @@
   <link rel="stylesheet" href="kr-estudio.css?v=10">
   <link rel="stylesheet" href="kr-invitaciones.css?v=2">
   <link rel="stylesheet" href="kr-plantillas.css?v=5">
-  <link rel="stylesheet" href="kr-creacion.css?v=5">
+  <link rel="stylesheet" href="kr-creacion.css?v=6">
   <script defer src="eventos-datos.js?v=2"></script>
-  <script defer src="kr-invitaciones.js?v=4"></script>
+  <script defer src="kr-invitaciones.js?v=6"></script>
   <script defer src="kr-lugares.js"></script>
   <script defer src="kr-borrador.js"></script>
   <script defer src="kr-qr.js"></script>
   <script defer src="kr-archivos-editor.js?v=1"></script>
-  <script defer src="kr-creacion.js?v=5"></script>
-  <link rel="stylesheet" href="kr-compra.css">
-  <script defer src="kr-compra.js"></script>
+  <link rel="stylesheet" href="kr-autoservicio.css?v=2">
+  <link rel="stylesheet" href="kr-entradas.css?v=1">
+  <script defer src="kr-autoservicio.js?v=3"></script>
+  <script defer src="kr-creacion.js?v=7"></script>
 </head>
 <body class="invitation-page">
   <a class="skip" href="#contenido">Ir al contenido</a>
@@ -29,8 +30,7 @@
       <nav class="invite-nav" aria-label="Navegación de invitaciones">
         <a href="index.html">Proyectos a medida</a>
         <a href="#plantillas">Plantillas</a>
-        <a href="#precios">Precios</a>
-        <a href="#cotizar-invitacion" class="button invite-button">Crear invitación</a>
+        <a href="#editor" data-build="diy" class="button invite-button">Crear invitación</a>
       </nav>
     </div>
   </header>
@@ -41,9 +41,8 @@
         <h1 id="invite-title">Una invitación que se sienta <em>tuya.</em></h1>
         <p>Elige un diseño, añade los detalles de tu evento y revisa cómo se verá en el celular. Cuando esté lista, comparte un solo enlace con tus invitados.</p>
         <div class="invite-actions">
-          <a href="#cotizar-invitacion" class="button invite-button">Crear mi invitación</a>
+          <a href="#editor" data-build="diy" class="button invite-button">Crear mi invitación</a>
           <a href="#plantillas" class="invite-text-link">Explorar plantillas</a>
-          <a href="#compra" class="invite-text-link">Comprar en línea</a>
         </div>
       </div>
       <figure class="invite-sample">
@@ -61,7 +60,7 @@
       <div class="container">
         <div class="template-catalog-heading">
           <h2 id="templates-title">Encuentra un diseño para tu evento</h2>
-          <p>Compara estilos y abre la vista de teléfono cuando quieras probar un diseño.</p>
+          <p>Compara estilos y abre una demo completa antes de elegir.</p>
         </div>
         <div class="template-filters" id="template-filters" aria-label="Filtrar por tipo de evento" role="group"></div>
         <p class="visually-hidden" id="template-count" role="status"></p>
@@ -70,122 +69,38 @@
       </div>
     </section>
 
-    <section class="invite-pricing" data-catalog-view id="precios" aria-labelledby="price-title">
-      <div class="container invite-price-layout">
-        <div>
-          <h2 id="price-title">Tu evento, tus detalles.</h2>
-          <p>Tu invitación incluye diseño, portada, fecha, lugar y un enlace para compartir. Suma los complementos que necesites y ve cómo cambia el total.</p>
+    <section class="container kr-delivery" id="recibo" hidden aria-labelledby="delivery-title">
+      <header><h1 id="delivery-title" tabindex="-1">Estado de tu compra</h1><p id="delivery-status" role="status"></p></header>
+      <p id="delivery-dates"></p>
+      <div class="delivery-actions"><button id="delivery-refresh" type="button" class="build-secondary">Actualizar estado</button><a id="delivery-resume" class="button invite-button" hidden>Volver al pago</a></div>
+      <div id="delivery-files" hidden>
+        <label>Enlace público<input id="delivery-url" readonly></label>
+        <button id="delivery-copy" type="button" class="build-secondary">Copiar enlace</button>
+        <p id="delivery-share-status" role="status"></p>
+        <figure class="delivery-qr"><img id="delivery-qr" width="170" height="170" alt="QR del enlace público"></figure>
+        <div class="delivery-actions">
+          <button id="delivery-download-qr" type="button" class="build-secondary">Descargar QR</button>
+          <button type="button" data-export="invitacion.pdf" class="button invite-button">Descargar mi invitación</button>
         </div>
-        <div class="invite-price-start">
-          <p class="price-label">Precio de referencia desde</p>
-          <p class="price-display">$149 <span>MXN</span></p>
-          <a href="#cotizar-invitacion" class="invite-text-link">Armar y cotizar mi invitación</a>
-        </div>
+        <p>El PDF es un recuerdo estático para imprimir.</p>
       </div>
-    </section>
-
-    <section class="container invite-purchase" id="compra" data-catalog-view aria-labelledby="purchase-title">
-      <h2 id="purchase-title">Compra tu invitación en línea</h2>
-      <p id="purchase-availability" class="invite-status" role="status">La compra en línea aún no está disponible. Puedes <a href="#cotizar-invitacion">solicitar una cotización</a>.</p>
-      <p id="purchase-test" class="invite-status" hidden>Prueba local con precios simulados. El checkout no realiza cobros.</p>
-      <div class="purchase-layout" id="purchase-builder" hidden>
-        <form class="invite-form" id="purchase-request" method="post">
-          <div class="invite-form-row">
-            <label>Plantilla<select name="template" required></select></label>
-            <label>Nombres o título del evento<input name="names" maxlength="100" required></label>
-          </div>
-          <div class="invite-form-row">
-            <label>Fecha del evento<input name="date" type="date" max="2099-12-31" required></label>
-            <label>Hora del evento<input name="time" type="time"></label>
-          </div>
-          <div class="invite-form-row">
-            <label>Meses de vigencia antes del evento<input name="monthsBefore" type="number" min="0" max="24" step="1" required></label>
-            <label>Meses de vigencia después del evento<input name="monthsAfter" type="number" min="0" max="24" step="1" required></label>
-          </div>
-          <p class="invite-status" id="purchase-included"></p>
-          <label>Correo de contacto<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
-          <label>Mensaje de bienvenida<textarea name="message" maxlength="1500" rows="3"></textarea></label>
-          <details>
-            <summary>Ubicación y detalles del evento</summary>
-            <div class="client-extra">
-              <div class="invite-form-row">
-                <label>Lugar del evento<input name="venue" maxlength="160"></label>
-                <label>Dirección<input name="address" maxlength="300"></label>
-              </div>
-              <div data-place-search>
-                <label>Busca el lugar por nombre o dirección<input data-place-query maxlength="180"></label>
-                <button class="button invite-button" type="button" data-place-button>Buscar lugar</button>
-                <p class="invite-status" data-place-status role="status"></p><ul class="place-results" data-place-results></ul>
-                <small>Lugares de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>.</small>
-              </div>
-              <div class="invite-form-row">
-                <label>Latitud<input name="latitude" type="number" min="-90" max="90" step="any"></label>
-                <label>Longitud<input name="longitude" type="number" min="-180" max="180" step="any"></label>
-              </div>
-              <label>Enlace de Google Maps<input name="map" type="url" maxlength="1000"></label>
-              <label>Mapa insertado<textarea name="mapEmbed" maxlength="4000" rows="2" placeholder="Pega el enlace o código de Compartir → Insertar un mapa"></textarea></label>
-              <div class="invite-form-row">
-                <label>Anfitriones<input name="hosts" maxlength="160"></label>
-                <label>Vestimenta<input name="dress" maxlength="160"></label>
-              </div>
-              <label>Itinerario<textarea name="itinerary" maxlength="1000" rows="3"></textarea></label>
-              <label>Enlace para confirmar asistencia<input name="reply" type="url" maxlength="1000"></label>
-              <label>Mesa de regalos<input name="gifts" type="url" maxlength="1000"></label>
-              <label>Álbum compartido<input name="album" type="url" maxlength="1000"></label>
-              <label>Playlist de Spotify o enlace de música<input name="music" type="url" maxlength="1000"></label>
-            </div>
-          </details>
-          <details>
-            <summary>Foto de portada, carrusel y video</summary>
-            <div class="client-extra">
-              <p class="invite-status" id="purchase-photo-help">Las fotos están incluidas. Sube un archivo o usa un enlace HTTPS por espacio.</p>
-              <div id="purchase-photos"></div>
-              <label>Ubicación del video <span>(costo adicional)</span>
-                <select name="videoSlot">
-                  <option value="">Sin video</option>
-                  <option value="cover">Fondo de portada</option>
-                  <option value="gallery">Carrusel</option>
-                </select>
-              </label>
-              <label id="purchase-video-url" hidden>Enlace directo al video MP4 o WebM<input name="video" type="url" maxlength="1000" disabled></label>
-              <label id="purchase-video-position" hidden>Espacio del carrusel para el video<select name="videoPosition" disabled></select></label>
-            </div>
-          </details>
-          <p class="client-visibility">Los datos del evento serán visibles para quien tenga el enlace durante la vigencia. Tu correo queda con KR.</p>
-          <button class="button invite-button" type="submit">Ver vista previa y precio</button>
-          <p class="invite-status" id="purchase-form-status" role="status"></p>
-        </form>
-        <section class="invite-form purchase-review" id="purchase-review" aria-labelledby="purchase-review-title" hidden>
-          <h3 id="purchase-review-title">Revisa tu invitación</h3>
-          <div class="purchase-devices" role="group" aria-label="Tamaño de la vista previa">
-            <button type="button" data-preview-width="390" aria-pressed="true">Celular</button>
-            <button type="button" data-preview-width="1024" aria-pressed="false">Computadora</button>
-          </div>
-          <div id="purchase-preview-area">
-            <div id="purchase-preview-size">
-              <iframe name="purchase-preview" id="purchase-preview-frame" title="Vista previa privada de tu invitación" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
-            </div>
-          </div>
-          <h3>Vigencia del enlace</h3>
-          <p id="purchase-dates"></p>
-          <h3>Desglose del pago único</h3>
-          <dl class="purchase-prices" id="purchase-prices"></dl>
-          <button class="button invite-button" type="button" id="purchase-pay">Continuar al pago</button>
-          <p class="invite-status" id="purchase-pay-status" role="status"></p>
-        </section>
-      </div>
-      <section class="invite-form purchase-result" id="purchase-result" aria-labelledby="purchase-result-title" hidden>
-        <h3 id="purchase-result-title" tabindex="-1">Estado de tu compra</h3>
-        <p id="purchase-order-status" role="status"></p>
-        <div class="invite-actions">
-          <button class="button invite-button" type="button" id="purchase-refresh">Actualizar estado</button>
-          <a class="invite-text-link" id="purchase-resume" hidden>Volver al checkout</a>
-          <a class="button invite-button" id="purchase-open" target="_blank" rel="noopener noreferrer" hidden>Abrir mi invitación</a>
+      <section id="delivery-guest" hidden aria-labelledby="guest-list-heading">
+        <h2 id="guest-list-heading">Mi lista de invitados</h2>
+        <p id="guest-limit"></p>
+        <label>Enlace privado del organizador<input id="guest-private-link" readonly></label>
+        <button id="guest-copy" type="button" class="build-secondary">Copiar enlace privado</button>
+        <p id="guest-status" role="status"></p>
+        <p id="guest-totals"></p>
+        <label>Buscar por nombre<input id="guest-search" type="search"></label>
+        <div class="guest-table"><table><thead><tr><th scope="col">Nombre</th><th scope="col">Respuesta</th><th scope="col">Personas</th></tr></thead><tbody id="guest-rows"></tbody></table></div>
+        <div class="delivery-actions">
+          <button type="button" data-export="invitados.xlsx" class="build-secondary">Descargar Excel</button>
+          <button type="button" data-export="invitados.pdf" class="build-secondary">Descargar PDF</button>
         </div>
       </section>
     </section>
 
-    <section class="client-create" id="cotizar-invitacion" aria-label="Editor de invitaciones" hidden>
+    <section class="client-create" id="editor" aria-label="Editor de invitaciones" hidden>
       <header class="editor-top">
         <div class="editor-identity">
           <a class="editor-back" id="editor-back" href="#plantillas">Volver a plantillas</a>
@@ -194,9 +109,9 @@
         <div class="editor-top-actions">
           <div class="editor-amount">
             <label for="build-total">Total estimado</label>
-            <output id="build-total" for="feature-program feature-reply feature-gallery feature-music feature-album feature-gifts" aria-live="polite">$149 MXN</output>
+            <output id="build-total" aria-live="polite">—</output>
           </div>
-          <button type="button" class="build-secondary" id="draft-preview"><span class="preview-short">Previsualización</span><span class="preview-wide">Visualizar como teléfono</span></button>
+          <button type="button" class="build-secondary" id="draft-preview"><span class="preview-short">Vista previa</span><span class="preview-wide">Visualizar como teléfono</span></button>
           <button type="button" class="build-secondary" id="desktop-preview">Visualizar como computadora</button>
           <button type="button" class="build-secondary" id="save-draft" title="Guardar en este navegador">Guardar</button>
           <button type="button" class="button invite-button" id="editor-next">Continuar</button>
@@ -211,12 +126,14 @@
           </div>
           <nav class="editor-steps" aria-label="Secciones del editor" id="editor-steps">
             <button type="button" data-step="info" aria-controls="editor-info" aria-current="step"><span>Información</span><small>Datos básicos</small></button>
+            <button type="button" data-step="look" aria-controls="editor-look"><span>Diseño y entrada</span><small>Colores y movimiento</small></button>
             <button type="button" data-step="cover" aria-controls="editor-cover"><span>Portada</span><small>Plantilla y foto</small></button>
             <button type="button" data-step="location" aria-controls="editor-location"><span>Ubicación</span><small>Lugar y mapa</small></button>
-            <button type="button" data-step="reply" aria-controls="editor-reply"><span>Confirmación</span><small>+$10 MXN</small></button>
-            <button type="button" data-step="gallery" aria-controls="editor-gallery"><span>Galería</span><small>+$10 MXN</small></button>
-            <button type="button" data-step="music" aria-controls="editor-music"><span>Música</span><small>+$10 MXN</small></button>
-            <button type="button" data-step="extras" aria-controls="editor-extras"><span>Otros complementos</span><small>Itinerario, álbum y regalos</small></button>
+            <button type="button" data-step="reply" aria-controls="editor-reply"><span>Confirmación</span><small>Opcional</small></button>
+            <button type="button" data-step="gallery" aria-controls="editor-gallery"><span>Galería</span><small>Opcional</small></button>
+            <button type="button" data-step="music" aria-controls="editor-music"><span>Música</span><small>Opcional</small></button>
+            <button type="button" data-step="extras" aria-controls="editor-extras"><span>Otros complementos</span><small>Itinerario y álbum</small></button>
+            <button type="button" data-step="sections" aria-controls="editor-sections"><span>Secciones y regalos</span><small>Orden y lista de deseos</small></button>
             <button type="button" data-step="review" aria-controls="editor-review"><span>Revisión</span><small>Desglose y publicación</small></button>
           </nav>
           <div class="editor-selected"><span>Plantilla elegida</span><strong id="editor-design"></strong></div>
@@ -224,6 +141,7 @@
 
         <div class="editor-fields">
           <p id="client-access-status" class="invite-status" role="status"></p>
+          <p id="editor-buy-indicator" class="invite-status"></p>
           <p id="editor-save-status" class="invite-status" role="status"></p>
           <form class="invite-form" id="client-request" method="post" novalidate>
             <section class="editor-pane" id="editor-info" data-pane="info" aria-labelledby="editor-info-title">
@@ -238,10 +156,22 @@
               <datalist id="dress-options"><option value="Formal"><option value="Semiformal"><option value="Cóctel"><option value="Casual"></datalist>
               <label>Anfitriones<input name="hosts" maxlength="160" placeholder="¿Quién invita?"></label>
             </section>
+            <section class="editor-pane" id="editor-look" data-pane="look" aria-labelledby="editor-look-title" hidden>
+              <header class="editor-pane-title"><h1 id="editor-look-title" tabindex="-1">Diseño y entrada</h1><p>Elige una paleta y cómo se abrirá la invitación.</p></header>
+              <div id="editor-layout"></div>
+              <div id="editor-colors"></div>
+              <button type="button" id="reset-colors" class="build-secondary">Restablecer paleta</button>
+              <p id="color-note" role="status"></p>
+              <label>Entrada animada<select id="editor-entry"><option value="envelope">Sobre con lazo</option><option value="curtain">Cortinas</option><option value="photo">Revelado fotográfico</option><option value="none">Sin animación</option></select></label>
+              <label class="editor-choice"><input type="checkbox" id="entry-sync" checked> Usar los colores de la invitación</label>
+              <div id="entry-colors" hidden><label>Color principal<input type="color" id="entry-main"></label><label>Color del detalle<input type="color" id="entry-trim"></label></div>
+              <button id="replay-entry" type="button" class="build-secondary">Repetir entrada</button>
+            </section>
             <section class="editor-pane" id="editor-cover" data-pane="cover" aria-labelledby="editor-cover-title" hidden>
               <header class="editor-pane-title"><h1 id="editor-cover-title" tabindex="-1">Portada</h1><p>Elige el diseño y cambia la foto si ya tienes una.</p></header>
               <label>Plantilla<select name="template" required></select></label>
               <div data-media-slot="cover"></div>
+              <div id="cover-position"><label>Encuadre vertical de portada<input id="cover-fit" type="range" min="0" max="100" value="50"></label></div>
             </section>
             <section class="editor-pane" id="editor-location" data-pane="location" aria-labelledby="editor-location-title" hidden>
               <header class="editor-pane-title"><h1 id="editor-location-title" tabindex="-1">Ubicación</h1><p>Ayuda a tus invitados a encontrar el lugar.</p></header>
@@ -267,11 +197,28 @@
             </section>
             <section class="editor-pane" id="editor-reply" data-pane="reply" aria-labelledby="editor-reply-title" hidden>
               <header class="editor-pane-title"><h1 id="editor-reply-title" tabindex="-1">Confirmación</h1><p>Recibe las respuestas por WhatsApp o en tu formulario.</p></header>
-              <div data-feature-slot="reply"></div>
+              <div data-private-flow hidden><div data-feature-slot="reply"></div></div>
+              <div id="rsvp-options">
+                <fieldset><legend>Cómo recibir confirmaciones</legend>
+                  <label class="editor-choice"><input type="radio" name="publicRsvp" value="none" checked> Sin confirmación</label>
+                  <label class="editor-choice"><input type="radio" name="publicRsvp" value="whatsapp"> Confirmar por WhatsApp · Incluido</label>
+                  <p>Recibe las respuestas en tu chat de WhatsApp.</p>
+                  <label class="editor-choice"><input type="radio" name="publicRsvp" value="guest"> Lista de invitados <span id="rsvp-price"></span></label>
+                  <p>Consulta las confirmaciones en un panel privado y descarga la lista en Excel o PDF.</p>
+                </fieldset>
+                <label id="rsvp-phone-row" hidden>WhatsApp con código de país<input type="tel" id="rsvp-phone" placeholder="+52..." maxlength="22"></label>
+                <label class="editor-choice" id="rsvp-companions-row" hidden><input type="checkbox" id="rsvp-companions"> Permitir acompañantes</label>
+              </div>
             </section>
             <section class="editor-pane" id="editor-gallery" data-pane="gallery" aria-labelledby="editor-gallery-title" hidden>
               <header class="editor-pane-title"><h1 id="editor-gallery-title" tabindex="-1">Galería</h1><p>Sube hasta cuatro fotos y un video de hasta 5 MB.</p></header>
               <div data-feature-slot="gallery"></div>
+              <div id="public-gallery">
+                <p>Las fotos están incluidas. Puedes usar hasta cuatro espacios.</p>
+                <div id="public-photo-tools"></div>
+                <label>Ubicación del video <span id="video-included"></span><select id="editor-video-mode"><option value="">Sin video</option><option value="cover">Fondo de portada</option><option value="gallery">Último espacio del carrusel</option></select></label>
+                <div id="editor-video-tools" hidden><label>Enlace directo a video MP4 o WebM<input id="editor-video-url" type="url" maxlength="1000" placeholder="https://"></label></div>
+              </div>
             </section>
             <section class="editor-pane" id="editor-music" data-pane="music" aria-labelledby="editor-music-title" hidden>
               <header class="editor-pane-title"><h1 id="editor-music-title" tabindex="-1">Música</h1><p>Comparte una canción o playlist con tus invitados.</p></header>
@@ -281,25 +228,41 @@
               <header class="editor-pane-title"><h1 id="editor-extras-title" tabindex="-1">Otros complementos</h1><p>Agrega lo que necesites para tu celebración.</p></header>
               <div data-feature-slot="program"></div>
               <div data-feature-slot="album"></div>
-              <div data-feature-slot="gifts"></div>
+              <div data-private-flow hidden><div data-feature-slot="gifts"></div></div>
+            </section>
+            <section class="editor-pane" id="editor-sections" data-pane="sections" aria-labelledby="editor-sections-title" hidden>
+              <header class="editor-pane-title"><h1 id="editor-sections-title" tabindex="-1">Secciones y regalos</h1><p>Muestra las secciones que necesitas y acomódalas a tu gusto.</p></header>
+              <div id="section-order"></div>
+              <h2>Lista de deseos</h2>
+              <label class="editor-choice"><input type="checkbox" id="enable-gift-links"> Agregar regalos con enlaces</label>
+              <div id="gift-builder" hidden><div id="gift-rows"></div><button id="add-gift" class="build-secondary" type="button">Agregar otro link</button></div>
+              <label class="editor-choice"><input type="checkbox" id="enable-gift-note"> Escribir una nota</label>
+              <div id="gift-note-area" hidden><label>Nota de regalos<textarea id="gift-note" rows="3" maxlength="600" placeholder="Nos ayudaría mucho una aportación para nuestro viaje."></textarea></label></div>
             </section>
             <section class="editor-pane" id="editor-review" data-pane="review" aria-labelledby="editor-review-title" hidden>
-              <header class="editor-pane-title"><h1 id="editor-review-title" tabindex="-1">Revisa tu invitación</h1><p>Consulta el desglose antes de cotizar o publicar.</p></header>
-              <div class="build-summary">
-                <h2>Desglose del estimado</h2>
-                <ul id="build-price-details"><li><span>Invitación base</span><span>$149</span></li></ul>
-                <p class="build-inline-total">Total estimado <strong id="build-inline-total">$149 MXN</strong></p>
-                <p>Pago único estimado. KR confirma el precio antes de habilitar la publicación.</p>
+              <header class="editor-pane-title"><h1 id="editor-review-title" tabindex="-1">Precio y vigencia</h1><p>Revisa cuándo funcionará el enlace y qué incluye tu invitación.</p></header>
+              <div id="checkout-review">
+                <div class="invite-form-row">
+                  <label>Meses antes del evento<input id="months-before" type="number" min="0" max="24" step="1"></label>
+                  <label>Meses después del evento<input id="months-after" type="number" min="0" max="24" step="1"></label>
+                </div>
+                <p id="purchase-included"></p>
+                <div class="build-summary">
+                  <h2>Desglose</h2><ul id="build-price-details"></ul>
+                  <p class="build-inline-total">Total <strong id="build-inline-total">—</strong></p>
+                  <p id="purchase-dates"></p><p>Un solo pago, sin mensualidades.</p>
+                </div>
+                <p id="checkout-status" role="status"></p>
               </div>
               <details>
-                <summary>Contacto y notas para KR</summary>
+                <summary>Correo y notas para KR</summary>
                 <div class="client-extra">
                   <label>Correo de contacto<input name="email" type="email" maxlength="254" autocomplete="email"></label>
-                  <label>Notas para el equipo<textarea name="notes" maxlength="1500" rows="2"></textarea></label>
+                  <label data-private-flow hidden>Notas para el equipo<textarea name="notes" maxlength="1500" rows="2"></textarea></label>
                 </div>
               </details>
               <div class="build-actions">
-                <a class="button invite-button" id="client-quote" target="_blank" rel="noopener noreferrer" href="https://wa.me/529618578982">Cotizar por WhatsApp</a>
+                <button type="button" class="button invite-button" id="checkout-pay" disabled hidden>Continuar al pago</button>
                 <button class="button invite-button" id="client-submit" type="submit" hidden>Publicar mi invitación</button>
               </div>
               <p class="client-visibility" id="client-visibility" hidden>Los datos del evento serán visibles para quien tenga el enlace. Tu correo y tus notas solo se muestran a KR.</p>
@@ -320,7 +283,7 @@
         </aside>
       </div>
     </section>
-    <noscript><p class="container">Para crear una invitación, activa JavaScript o <a href="https://wa.me/529618578982">escríbenos por WhatsApp</a>.</p></noscript>
+    <noscript><p class="container">Activa JavaScript para personalizar tu invitación.</p></noscript>
 
     <dialog class="phone-dialog" id="phone-dialog" aria-labelledby="phone-title">
       <header>

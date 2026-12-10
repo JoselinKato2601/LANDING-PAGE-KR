@@ -26,13 +26,14 @@
   const dateParts = new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',timeZone:zone}).formatToParts(start);
   const calendarDay = dateParts.find(part=>part.type==='day').value;
   const calendarMonth = dateParts.find(part=>part.type==='month').value;
-  const quoteUrl = `invitaciones.html?plantilla=${template.id}#cotizar-invitacion`;
+  const quoteUrl = `invitaciones.html?plantilla=${template.id}#editor`;
   const catalogUrl = `invitaciones.html?evento=${event.id}#plantillas`;
   const newTab = 'target="_blank" rel="noopener noreferrer"';
   const [paper,ink,accent,soft,cover] = template.colors;
   const variables = {'--event-paper':paper,'--event-ink':ink,'--event-accent':accent,'--event-soft':soft,'--event-cover':cover};
   for (const [name,value] of Object.entries(variables)) document.body.style.setProperty(name,value);
   document.body.dataset.design = template.id;
+  document.body.dataset.family = ({arch:'floral',cinema:'deco',sunburst:'retro',ticket:'retro',duet:'floral',poster:'collage',postcard:'retro',orbit:'minimal',diploma:'editorial',program:'deco',chapel:'editorial',album:'collage',vinyl:'retro',journal:'editorial',gallery:'minimal',picnic:'floral'})[composition];
   document.body.classList.add(`composition-${composition}`,`clock-${clock}`);
   document.title = `${event.names} · ${template.name} | KR Invitaciones`;
   document.getElementById('template-quote').href = quoteUrl;
@@ -218,7 +219,7 @@
       </article>
     </section>
     <footer class="event-foot">
-      <div class="event-container"><p>${template.name} · Diseño de muestra de KR</p><a class="event-button" href="${quoteUrl}">Crear con esta plantilla</a><a class="event-inline-link" href="${compareUrl}">Comparar con ${companion.name}</a></div>
+      <div class="event-container"><p>${template.name} · Diseño de muestra de KR</p><a class="event-button" href="${quoteUrl}">Usar esta plantilla</a><a class="event-inline-link" href="${compareUrl}">Comparar con ${companion.name}</a></div>
     </footer>`;
   const endSection = main.querySelector('.event-end');
   endSection.before(...[...sequence].map(key=>main.querySelector(`[data-chapter="${key}"]`)));

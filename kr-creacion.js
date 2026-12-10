@@ -7,7 +7,6 @@
   const status = byId('client-submit-status');
   const gate = byId('client-access-status');
   const publish = byId('client-submit');
-  const quote = byId('client-quote');
   const resultLink = byId('client-published');
   const phone = byId('phone-dialog');
   const screen = byId('phone-frame');
@@ -43,7 +42,7 @@
   const extraPrice = 10;
   const definition = id => templates.find(template => template.id === id);
   const fields = form.elements;
-  const editor = byId('cotizar-invitacion');
+  const editor = byId('editor');
   const navigation = byId('editor-steps');
   const stepButtons = [...navigation.querySelectorAll('[data-step]')];
   const panes = [...form.querySelectorAll('[data-pane]')];
@@ -61,6 +60,8 @@
   let authorized = false;
   let attempt;
   let completed = false;
+  let checkout;
+  let previewVersion = 0;
 
   for (const category of categories) {
     const group = document.createElement('optgroup');
@@ -80,7 +81,7 @@
   }
 
   const lists = [...form.querySelectorAll('[data-link-list]')];
-  const fileStore = KREditorMedia.connect(form,storageKey,() => queuePreview(),validToken ? publicDraft : null);
+  const fileStore = KREditorMedia.connect(form,storageKey,() => { checkout?.drawPhotos(); checkout?.changed(); queuePreview(); },validToken ? publicDraft : null);
   const coordinateFields = [fields.latitude,fields.longitude];
   const mapFrame = byId('editor-map');
   const directionsLink = byId('editor-directions');
@@ -223,22 +224,6 @@
     return values;
   }
 
-  function prepareQuote(selected, total) {
-    const values = readFields();
-    const date = fields.date.valueAsDate;
-    const notes = fields.notes.value.trim();
-    const lines = [
-      'Hola, KR. Quiero cotizar una invitación.',
-      'Plantilla: ' + definition(values.template).name,
-      values.names.trim() ? 'Evento: ' + values.names.trim() : '',
-      date ? 'Fecha: ' + dateFormat.format(date) : '',
-      selected.length ? 'Complementos: ' + selected.map(x => x.name).join(', ') : 'Invitación base',
-      'Estimado: ' + money(total) + ' MXN',
-      notes && 'Notas: ' + notes
-    ];
-    quote.href = 'https://wa.me/529618578982?text=' + encodeURIComponent(lines.filter(Boolean).join('\n'));
-  }
-
   function updateEstimate() {
     const selected = extras.filter(extra => byId('feature-' + extra.id).checked);
     const total = base + selected.length * extraPrice;
@@ -248,6 +233,7 @@
       for (const field of byId('fields-' + extra.id).querySelectorAll('input,select,textarea,button')) field.disabled = !active;
     }
     byId('editor-design').textContent = definition(fields.template.value).name;
+    if (!token) { checkout?.changed(); return; }
     const cost = money(total) + ' MXN';
     if (byId('build-total').textContent !== cost) {
       byId('build-total').textContent = cost;
@@ -255,7 +241,6 @@
     }
     const prices = [{name:'Invitación base',price:base},...selected.map(item => ({name:item.name,price:extraPrice}))];
     byId('build-price-details').innerHTML = prices.map(item => `<li><span>${item.name}</span><span>${money(item.price)}</span></li>`).join('');
-    prepareQuote(selected,total);
   }
 
   let saved;
@@ -358,7 +343,7 @@
     }).join('');
     const info = value => value ? `<p class="preview-lines">${escaped(value)}</p>` : '';
     const action = (label,value) => value ? `<span class="event-button event-secondary">${label}</span>` : '';
-    const styles = ['kr-estudio.css','kr-plantillas.css','kr-diseno-eventos.css','kr-creacion.css?v=5']
+    const styles = ['kr-estudio.css','kr-plantillas.css','kr-diseno-eventos.css','kr-creacion.css?v=5','kr-entradas.css']
       .map(name => `<link rel="stylesheet" href="${escaped(new URL(name,location.href).href)}">`).join('');
     return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Vista previa de tu invitación</title>${styles}</head>
       <body class="event-page composition-${template.art[0]} published-preview${live ? ' live-draft' : ''}" style="--event-paper:${paper};--event-ink:${ink};--event-accent:${accent};--event-soft:${soft};--event-cover:${cover}">
@@ -377,29 +362,71 @@
         </main></body></html>`;
   }
 
-  function renderLive(section) {
+  async function previewHtml(template) {
+    if (checkout?.isPublic) {
+      try { return await checkout.preview(); } catch { /* Keep an editable local preview while fields are incomplete. */ }
+    }
+    return draftPage(template,true);
+  }
+
+  async function renderLive(section) {
     if (editor.hidden || !largeScreen.matches) return;
-    const html = draftPage(definition(fields.template.value),true);
+    const revision = ++previewVersion;
+    const html = await previewHtml(definition(fields.template.value));
+    if (revision !== previewVersion || editor.hidden || !largeScreen.matches) return;
     if (!liveFrame) {
       liveFrame = document.createElement('iframe');
       liveFrame.title = 'Vista previa de tu invitación en tiempo real';
       liveFrame.referrerPolicy = 'no-referrer';
-      liveFrame.setAttribute('sandbox','allow-same-origin');
-      liveFrame.srcdoc = html;
+      liveFrame.setAttribute('sandbox','allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+      liveFrame.addEventListener('load',bindPreviewVideo);
       byId('editor-live').replaceChildren(liveFrame);
+    }
+    frameContent(liveFrame,html,section);
+    bindPreviewVideo({currentTarget:liveFrame});
+  }
+
+  function frameContent(frame,html,section) {
+    const doc = frame.contentDocument;
+    if (doc?.URL !== 'about:srcdoc') { frame.srcdoc = html; return; }
+    const parsed = new DOMParser().parseFromString(html,'text/html');
+    const scroll = doc.scrollingElement.scrollTop;
+    if (doc.body.classList.contains('published-invitation') !== parsed.body.classList.contains('published-invitation')) {
+      frame.addEventListener('load',() => { if (frame.contentDocument?.scrollingElement) frame.contentDocument.scrollingElement.scrollTop = scroll; },{once:true});
+      frame.srcdoc = html;
       return;
     }
-    if (liveFrame.contentDocument?.URL !== 'about:srcdoc') {
-      liveFrame.srcdoc = html;
-      return;
-    }
-    const frameDocument = liveFrame.contentDocument;
-    const scroll = frameDocument.scrollingElement.scrollTop;
-    const updated = new DOMParser().parseFromString(html,'text/html');
-    frameDocument.body.replaceWith(frameDocument.adoptNode(updated.body));
-    const target = section && frameDocument.getElementById(section);
-    const current = frameDocument.scrollingElement.scrollTop;
-    frameDocument.scrollingElement.scrollTop = target ? target.getBoundingClientRect().top + current : scroll;
+    doc.body.replaceWith(doc.adoptNode(parsed.body));
+    const targets = {'preview-welcome':'anfitriones','preview-location':'ubicacion','preview-program':'itinerario','preview-gallery':'recuerdos','preview-links':'regalos-y-asistencia','preview-cover':'contenido'};
+    const target = section && (doc.getElementById(section) || doc.getElementById(targets[section]));
+    doc.scrollingElement.scrollTop = target ? target.offsetTop : scroll;
+  }
+
+  function bindPreviewVideo({currentTarget:frame}) {
+    const doc=frame.contentDocument;
+    if (!doc||doc.URL!=='about:srcdoc') return;
+    const button=doc.getElementById('toggle-cover');
+    const video=doc.getElementById('hero-video');
+    if (!button||!video) return;
+    button.onclick=async()=>{
+      const poster=video.previousElementSibling;
+      if (!video.paused) {
+        video.pause();video.hidden=Boolean(poster);
+        if(poster)poster.hidden=false;
+        button.setAttribute('aria-pressed','false');
+        return;
+      }
+      try {
+        if(!video.getAttribute('src'))video.src=video.dataset.source;
+        video.hidden=false;
+        await video.play();
+        if(poster)poster.hidden=true;
+        button.setAttribute('aria-pressed','true');
+      } catch {
+        video.hidden=Boolean(poster);
+        byId('editor-save-status').textContent='No se pudo reproducir el video.';
+      }
+    };
   }
 
   function queuePreview(field) {
@@ -429,6 +456,7 @@
   }
 
   function setEditor(open, focus = false) {
+    byId('recibo').hidden = true;
     editor.hidden = !open;
     for (const section of catalog) section.hidden = open;
     if (open) {
@@ -437,11 +465,15 @@
     }
   }
 
-  function openEditor(template) {
+  function openEditor(template, mode) {
     if (template) fields.template.value = template.id;
     const url = new URL(location.href);
     url.searchParams.set('plantilla',fields.template.value);
     url.searchParams.delete('vista');
+    url.searchParams.delete('pedido');
+    if (mode === 'diy') url.searchParams.set('modo','diy');
+    else if (mode) url.searchParams.delete('modo');
+    if (mode) checkout?.setMode(mode);
     if (!token) url.hash = editor.id;
     if (url.href !== location.href) history.pushState(null,'',url);
     updateEstimate();
@@ -452,6 +484,7 @@
 
   function backToCatalog() {
     const url = new URL(location.href);
+    url.searchParams.delete('pedido');
     if (token) url.searchParams.set('vista','plantillas');
     else url.hash = 'plantillas';
     history.pushState(null,'',url);
@@ -464,7 +497,13 @@
 
   function applyLocation() {
     const params = new URLSearchParams(location.search);
-    setEditor(location.hash === '#'+editor.id || Boolean(token) && params.get('vista') !== 'plantillas');
+    if (params.has('pedido')) {
+      setEditor(false);
+      for (const section of catalog) section.hidden = true;
+      byId('recibo').hidden = false;
+      return;
+    }
+    setEditor(location.hash === '#'+editor.id || location.hash === '#cotizar-invitacion' || Boolean(token) && params.get('vista') !== 'plantillas');
   }
 
   navigation.addEventListener('click',event => {
@@ -472,8 +511,9 @@
     if (button) showStep(button.dataset.step);
   });
   continueButton.addEventListener('click',() => {
-    const index = stepButtons.findIndex(button => button.dataset.step === activeStep);
-    if (index < stepButtons.length - 1) showStep(stepButtons[index + 1].dataset.step);
+    const available = stepButtons.filter(button => !button.hidden);
+    const index = available.findIndex(button => button.dataset.step === activeStep);
+    if (index < available.length - 1) showStep(available[index + 1].dataset.step);
   });
   largeScreen.addEventListener('change',() => {
     if (largeScreen.matches) queuePreview();
@@ -499,7 +539,7 @@
     trigger = opener;
     phoneMode = mode;
     phoneTemplate = template;
-    byId('phone-title').textContent = desktop ? 'Vista como computadora' : 'Vista en teléfono';
+    byId('phone-title').textContent = desktop ? 'Vista como computadora' : 'Vista previa';
     phone.classList.toggle('wide-preview',desktop);
     byId('phone-template').textContent = template.name;
     const full = byId('phone-full');
@@ -510,13 +550,15 @@
     frame.title = 'Invitación en tamaño de teléfono';
     frame.referrerPolicy = 'no-referrer';
     if (mode === 'draft') {
-      frame.setAttribute('sandbox','allow-same-origin');
+      frame.setAttribute('sandbox','allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+      frame.addEventListener('load',bindPreviewVideo);
       frame.srcdoc = draftPage(template);
+      void previewHtml(template).then(html => { if (phone.open && frame.isConnected) frame.srcdoc = html; });
     } else {
       frame.src = sample + '&vista=telefono';
     }
     screen.replaceChildren(frame);
-    phoneAction.textContent = mode === 'sample' ? 'Crear con esta plantilla' : authorized ? 'Publicar mi invitación' : 'Cotizar esta invitación';
+    phoneAction.textContent = mode === 'sample' ? 'Usar esta plantilla' : authorized ? 'Publicar mi invitación' : 'Seguir editando';
     phoneAction.disabled = completed && mode === 'draft';
     phone.showModal();
     if (desktop) {
@@ -534,7 +576,7 @@
     if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     if (anchor.hash === '#' + editor.id) {
       event.preventDefault();
-      openEditor();
+      openEditor(null,anchor.dataset.build || "template");
     } else if (anchor.matches('#editor-back, [data-editor-back]')) {
       event.preventDefault();
       backToCatalog();
@@ -563,13 +605,11 @@
     phone.close();
     requestAnimationFrame(() => {
       if (mode === 'sample') {
-        openEditor(template);
+        openEditor(template,"template");
         fields.names.focus({preventScroll:true});
       } else if (authorized) {
         showStep('review');
         form.requestSubmit(publish);
-      } else {
-        quote.click();
       }
     });
   });
@@ -591,7 +631,6 @@
       gate.textContent = 'Enlace autorizado. Puedes publicar tu invitación.';
       publish.hidden = false;
       byId('client-visibility').hidden = false;
-      quote.hidden = true;
     } catch (error) {
       gate.textContent = error instanceof TypeError ? 'No pudimos conectar con el publicador. Intenta recargar la página.' : error.message;
     }
@@ -688,6 +727,9 @@
       status.textContent = 'Abre la invitación y copia el enlace desde la barra de direcciones.';
     }
   });
+  if (token) for (const name of ['look','sections']) stepButtons.find(button=>button.dataset.step===name).hidden = true;
+  checkout = KRAutoservicio.setup({form,templates,publisher,readFields,fileStore,privateMode:Boolean(token),
+    template:()=>definition(fields.template.value),refreshPreview:()=>queuePreview()});
   void confirmAccess();
   fileStore.ready.then(() => queuePreview());
 })();
