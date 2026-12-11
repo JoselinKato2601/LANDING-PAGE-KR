@@ -437,4 +437,15 @@
       requestAnimationFrame(()=>feedback.classList.add('event-enter'));
     });
   }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    void import('./kr-entradas.mjs?v=1').then(({recommendedEntry,renderEntry})=>{
+      const names=event.names.match(/\p{L}+/gu)||[];
+      const mark=names.filter(word=>word.toLowerCase()!=='y').slice(0,2).map(word=>[...word][0]).join('').toUpperCase();
+      document.body.insertAdjacentHTML('afterbegin',renderEntry(recommendedEntry(composition),{
+        mark,colors:[cover,accent],image
+      }));
+      const layer=document.querySelector('.kr-motion-play');
+      layer?.addEventListener('animationend',event=>{if(event.target===layer)layer.remove();});
+    }).catch(()=>{});
+  }
 })();

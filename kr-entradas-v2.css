@@ -1,0 +1,213 @@
+
+.kr-motion {
+  --km-paper:color-mix(in srgb,var(--km-trim) 18%,#faf6ed);
+  --km-shadow:color-mix(in srgb,var(--km-main) 59%,#140e15);
+  --km-lit:color-mix(in srgb,var(--km-main) 73%,white);
+  --km-gold:color-mix(in srgb,var(--km-trim) 70%,#f7dcb5);
+  --km-ease:cubic-bezier(.24,.7,.22,1);
+  display:grid; place-items:center; overflow:hidden; isolation:isolate;
+  background:radial-gradient(ellipse at 50% 38%,var(--km-lit),var(--km-main) 58%,var(--km-shadow));
+}
+.kr-motion *, .kr-motion *::before, .kr-motion *::after { box-sizing:border-box; }
+.kr-motion-play { display:none; position:fixed; inset:0; z-index:100; pointer-events:none; }
+.km-scene { position:absolute; inset:0; display:grid; grid-template:1fr/1fr; place-items:center; }
+.km-scene > * { grid-area:1/1; }
+.km-mark { position:relative; display:grid; place-items:center; font:400 italic clamp(1.3rem,5dvh,4rem)/1 Georgia,serif; letter-spacing:-.055em; z-index:1; }
+.km-photo { display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.kr-motion-thumb { position:relative; width:100%; aspect-ratio:1.94; container-type:inline-size; }
+.kr-motion-thumb .km-mark { font-size:clamp(.7rem,9cqi,1.5rem); }
+.km-envelope, .km-theater, .km-print, .km-vellum-card, .km-origami, .km-arch, .km-flower, .km-foil, .km-press, .km-vinyl, .km-direct {
+  position:relative; height:53%; width:min(76%,67dvh); display:grid; place-items:center; color:var(--km-shadow);
+}
+.kr-motion-thumb :is(.km-envelope,.km-theater,.km-print,.km-vellum-card,.km-origami,.km-arch,.km-flower,.km-foil,.km-press,.km-vinyl,.km-direct) {
+  max-width:77%; max-height:none;
+}
+
+/* Sobre y tarjeta de algodón */
+.km-envelope { height:41%; width:min(76%,65dvh); perspective:920px; }
+.km-envelope::before,.km-fold,.km-flap {
+  content:""; position:absolute; inset:0; border:1px solid #fff2; box-shadow:0 20px 65px #170f1738;
+  background:linear-gradient(140deg,var(--km-paper),var(--km-trim));
+}
+.km-letter { position:absolute; left:11%; right:11%; top:9%; height:83%; display:grid; place-items:center; background:var(--km-paper); border:5px double var(--km-trim); box-shadow:0 3px 19px #341a2430; }
+.km-fold { z-index:2; background:linear-gradient(30deg,var(--km-trim),var(--km-paper)); clip-path:polygon(0 0,50% 58%,100% 0,100% 100%,0 100%); }
+.km-flap { z-index:3; clip-path:polygon(0 0,100% 0,50% 62%); background:linear-gradient(164deg,var(--km-paper),var(--km-gold)); transform-origin:top; }
+.km-ribbon { z-index:4; position:absolute; height:13%; width:110%; left:-5%; top:51%; display:grid; place-items:center; background:linear-gradient(175deg,var(--km-main),var(--km-lit) 46%,var(--km-shadow) 72%); box-shadow:0 4px 8px #23102045; }
+.km-ribbon i { position:absolute; width:15%; height:210%; left:37%; border:.55rem solid var(--km-lit); border-right-color:var(--km-shadow); border-radius:80% 36% 45% 76%; transform:rotate(20deg); filter:drop-shadow(1px 3px 1px #24111f36); }
+.km-ribbon i+i { left:49%; transform:scaleX(-1) rotate(20deg); }
+.km-ribbon b { width:7%; height:104%; border-radius:35%; background:linear-gradient(110deg,var(--km-main),var(--km-lit),var(--km-main)); }
+.kr-motion-thumb .km-ribbon i { border-width:3px; }
+
+/* Telón con bordes iluminados */
+[data-kr-motion="curtain"] { background:radial-gradient(ellipse at 50% 15%,var(--km-lit),var(--km-shadow) 70%); }
+.km-theater { color:var(--km-paper); border:1px solid var(--km-gold); width:47%; height:49%; }
+.km-theater::before { content:""; position:absolute; inset:5%; border:1px solid #f7f0cd52; }
+.km-drape {
+  position:absolute; z-index:2; inset:0 auto 0 0; width:50%; transform-origin:left top;
+  background:
+    radial-gradient(ellipse at 85% 0,#fff4,transparent 62%),
+    repeating-linear-gradient(92deg,var(--km-shadow) 0%,var(--km-main) 9%,var(--km-lit) 14%,var(--km-shadow) 24%);
+  border-right:3px solid var(--km-gold); box-shadow:12px 10px 30px #0005;
+}
+.km-drape+.km-drape { inset:0 0 0 auto; border-right:0; border-left:3px solid var(--km-gold); transform-origin:right top; background-position:right; }
+.km-valance { position:absolute; inset:0 0 auto; height:10%; z-index:3; background:linear-gradient(var(--km-shadow),var(--km-main)); border-bottom:2px solid var(--km-gold); border-radius:0 0 48% 48% / 0 0 32% 32%; }
+.kr-motion-thumb .km-drape:first-of-type { translate:-28%; }
+.kr-motion-thumb .km-drape+.km-drape { translate:28%; }
+
+/* Fotografía instantánea */
+.km-print { width:min(62%,48dvh); height:62%; padding:5%; background:var(--km-paper); box-shadow:12px 22px 60px #130a1359; rotate:-5deg; overflow:hidden; }
+.km-print::before { content:""; position:absolute; inset:7% 7% 21%; background:linear-gradient(138deg,var(--km-lit),var(--km-shadow)); }
+.km-print .km-photo,.km-darkroom { inset:7% 7% 21%; height:72%; width:86%; }
+.km-darkroom { position:absolute; z-index:1; mix-blend-mode:screen; background:linear-gradient(155deg,var(--km-trim),var(--km-shadow)); }
+.km-print .km-mark { position:absolute; bottom:4%; font-size:clamp(.9rem,3dvh,2.1rem); }
+.kr-motion-thumb .km-print .km-mark { font-size:clamp(.6rem,7cqi,1rem); }
+.km-print-tab { position:absolute; width:22%; height:7%; top:17%; left:49%; background:var(--km-gold); opacity:.65; rotate:6deg; clip-path:polygon(4% 3%,99% 0,94% 100%,0 91%); z-index:3; }
+.kr-motion-thumb .km-darkroom { opacity:.46; }
+
+/* Papel vegetal sobre cartulina */
+.km-vellum-card { height:53%; width:min(58%,49dvh); rotate:-5deg; background:var(--km-paper); border:1px solid var(--km-gold); outline:1px solid var(--km-trim); outline-offset:-8px; box-shadow:14px 24px 65px #1509125c; }
+.km-sheet { position:absolute; width:min(65%,52dvh); height:55%; rotate:-12deg; z-index:2; border:1px solid #fff6; background:repeating-linear-gradient(0deg,#fff2 0 1px,transparent 1px 4px),color-mix(in srgb,var(--km-trim) 46%,transparent); }
+.km-sheet+.km-sheet { rotate:8deg; z-index:1; background:color-mix(in srgb,var(--km-lit) 47%,transparent); }
+.kr-motion-thumb .km-sheet { translate:-9% 2%; }
+.kr-motion-thumb .km-sheet+.km-sheet { translate:9% -2%; }
+
+/* Cuatro pliegues geométricos */
+.km-origami { width:min(67%,49dvh); height:52%; background:var(--km-paper); outline:1px solid var(--km-trim); box-shadow:9px 16px 46px #150b1c58; transform:rotate(-10deg); perspective:700px; }
+.km-origami > i { position:absolute; inset:0; z-index:2; clip-path:polygon(0 0,100% 0,50% 52%); transform-origin:top center; background:linear-gradient(163deg,var(--km-shadow),var(--km-lit)); }
+.km-origami > i:nth-of-type(2) { clip-path:polygon(100% 0,100% 100%,50% 52%); transform-origin:right; background:linear-gradient(65deg,var(--km-trim),var(--km-main)); }
+.km-origami > i:nth-of-type(3) { clip-path:polygon(0 100%,50% 52%,100% 100%); transform-origin:bottom; background:linear-gradient(20deg,var(--km-lit),var(--km-trim)); }
+.km-origami > i:nth-of-type(4) { clip-path:polygon(0 0,50% 52%,0 100%); transform-origin:left; background:linear-gradient(25deg,var(--km-main),var(--km-paper)); }
+.kr-motion-thumb .km-origami i { opacity:.75; }
+
+/* Latón y geometría art déco */
+.km-arch { width:min(57%,44dvh); height:63%; border:5px double var(--km-gold); border-radius:49% 49% 2px 2px / 36% 36% 2px 2px; overflow:hidden; perspective:850px; background:radial-gradient(at 50% 24%,var(--km-paper),var(--km-trim)); box-shadow:0 22px 60px #120a124d; }
+.km-arch i { position:absolute; z-index:2; inset:0 auto 0 0; width:50%; transform-origin:left; border-right:2px solid var(--km-gold); background:repeating-conic-gradient(from 80deg at 100% 100%,color-mix(in srgb,var(--km-trim) 62%,var(--km-main)) 0deg 1deg,var(--km-main) 1deg 9deg); }
+.km-arch i+i { transform-origin:right; inset:0 0 0 auto; border-right:0; border-left:2px solid var(--km-gold); background:repeating-conic-gradient(from 7deg at 0 100%,var(--km-main) 0deg 9deg,var(--km-gold) 9deg 10deg); }
+.km-arch b { position:absolute; z-index:3; width:13%; height:9%; border:2px solid var(--km-gold); transform:rotate(45deg); background:var(--km-main); }
+.kr-motion-thumb .km-arch i { opacity:.75; }
+
+/* Flor de papel */
+.km-flower { width:min(69%,53dvh); height:53%; }
+.km-flower i { position:absolute; width:26%; height:59%; bottom:50%; border-radius:86% 44% 88% 22%; transform-origin:50% 100%; transform:rotate(calc(var(--petal)*45deg)); background:linear-gradient(38deg,var(--km-main),var(--km-gold)); box-shadow:inset -3px 0 8px #fff3,0 2px 4px #1f131659; z-index:1; }
+.km-flower i:nth-of-type(even) { background:linear-gradient(48deg,var(--km-lit),var(--km-trim)); }
+.km-flower .km-mark { z-index:2; width:26%; aspect-ratio:1; border-radius:50%; border:4px double var(--km-gold); color:var(--km-paper); background:var(--km-shadow); box-shadow:0 4px 12px #170a184f; }
+
+/* Película perforada */
+.km-film { position:absolute; width:135%; height:42%; display:grid; grid-template-columns:24% 1fr 24%; gap:2%; padding:4% 5%; transform:rotate(-13deg); background:var(--km-shadow); box-shadow:0 15px 36px #1d0d22a0; }
+.km-film::before,.km-film::after { content:""; position:absolute; inset:2.5% 0 auto; height:9%; background:repeating-linear-gradient(90deg,var(--km-paper) 0 2.5%,transparent 2.5% 5.6%); opacity:.74; }
+.km-film::after { inset:auto 0 2.5%; }
+.km-film > * { position:relative; overflow:hidden; border:1px solid var(--km-trim); color:var(--km-paper); background:linear-gradient(140deg,var(--km-lit),var(--km-main)); display:grid; place-items:center; }
+.km-film .km-mark { text-shadow:0 2px 12px #100914,0 1px 3px #100914; }
+.km-film .km-photo { filter:brightness(.76) saturate(.9); }
+.kr-motion-play .km-film { padding-block:clamp(.8rem,3.1dvh,2.7rem); }
+
+/* Destello sobre papel grabado */
+.km-foil { width:min(70%,64dvh); height:49%; background:linear-gradient(150deg,var(--km-shadow),var(--km-main) 54%,var(--km-lit)); border:1px solid var(--km-gold); transform:rotate(-7deg); overflow:hidden; box-shadow:0 20px 56px #1d10217d; color:var(--km-gold); }
+.km-foil::before { content:""; position:absolute; inset:8%; border:4px double var(--km-gold); }
+.km-foil::after { content:""; position:absolute; inset:13%; background:repeating-linear-gradient(133deg,transparent 0 6px,#fff1 6px 7px); }
+.km-foil i { position:absolute; z-index:4; width:45%; height:210%; left:-57%; transform:rotate(22deg); background:linear-gradient(90deg,transparent,var(--km-trim) 47%,#fffc 56%,transparent); mix-blend-mode:screen; }
+.km-foil-ray { position:absolute; inset:-35% -60%; z-index:5; background:linear-gradient(112deg,transparent 30%,color-mix(in srgb,var(--km-trim) 65%,transparent) 48%,var(--km-paper) 50%,transparent 64%); transform:translateX(-90%); opacity:0; }
+.kr-motion-thumb .km-foil i { left:58%; opacity:.33; }
+
+/* Sello, presión y desplazamiento de las tarjetas */
+.km-press, .km-press-under { width:min(65%,59dvh); height:47%; transform:rotate(-8deg); background:var(--km-paper); box-shadow:5px 15px 46px #1a0c1c4d; border:1px solid var(--km-trim); }
+.km-press::before { content:""; position:absolute; inset:9%; border-block:1px solid var(--km-trim); }
+.km-press-under { transform:translate(8%,8%) rotate(8deg); background:var(--km-trim); }
+.km-press .km-mark { width:27%; aspect-ratio:1; border:4px double var(--km-main); border-radius:50%; }
+.km-stamp { z-index:3; position:absolute; display:grid; place-items:center; width:min(25%,21dvh); aspect-ratio:1; border-radius:50%; border:3px double var(--km-gold); background:radial-gradient(ellipse at 35% 25%,var(--km-lit),var(--km-shadow)); box-shadow:inset 0 0 0 8px var(--km-main),5px 10px 13px #20111d83; }
+.km-stamp i { width:24%; aspect-ratio:1; background:var(--km-gold); transform:rotate(45deg); }
+.kr-motion-thumb .km-stamp { translate:80% -44%; width:22%; }
+
+/* Funda y disco de vinilo */
+.km-vinyl { width:min(69%,57dvh); height:51%; rotate:-9deg; }
+.km-sleeve { position:absolute; inset:0 14% 0 0; overflow:hidden; z-index:2; background:linear-gradient(155deg,var(--km-paper),var(--km-trim)); box-shadow:8px 15px 52px #10091765; display:grid; place-items:center; }
+.km-sleeve::before { content:""; position:absolute; inset:9%; border:1px solid var(--km-shadow); z-index:1; }
+.km-sleeve .km-photo { opacity:.48; }
+.km-record { position:absolute; inset:6% 1% 6% auto; height:88%; aspect-ratio:1; border-radius:50%; background:
+   radial-gradient(circle,var(--km-shadow) 0 3%,var(--km-gold) 3.5% 7%,var(--km-main) 8% 28%,transparent 29%),
+   conic-gradient(from 30deg,#1c1420 0deg,#745966 40deg,#1c1420 92deg,#302032 171deg,#1c1420 260deg,#5a4657 310deg,#1c1420),
+   repeating-radial-gradient(circle,transparent 0 2px,#fff4 2px 3px);
+  background-blend-mode:normal,screen,normal; box-shadow:3px 8px 18px #0d07135f;
+}
+.kr-motion-thumb .km-record { translate:19%; }
+.km-direct { color:var(--km-paper); border:1px solid var(--km-gold); outline:1px solid var(--km-trim); outline-offset:4px; }
+
+@media(prefers-reduced-motion:no-preference) {
+  @supports (animation-name:km-clear) {
+    .kr-motion-play { display:grid; animation:km-clear 2.72s var(--km-ease) both; }
+    [data-kr-motion="envelope"].kr-motion-play .km-ribbon { animation:km-ribbon .63s var(--km-ease) .25s both; }
+    .kr-motion-play .km-ribbon i { animation:km-bow .58s var(--km-ease) .25s both; }
+    .kr-motion-play .km-ribbon i+i { animation-name:km-bow-other; }
+    .kr-motion-play .km-ribbon b { animation:km-knot .44s ease .29s both; }
+    [data-kr-motion="envelope"].kr-motion-play .km-flap { animation:km-flap .72s var(--km-ease) .63s both; }
+    [data-kr-motion="envelope"].kr-motion-play .km-letter { animation:km-letter .9s var(--km-ease) 1.02s both; }
+    [data-kr-motion="envelope"].kr-motion-play .km-envelope { animation:km-envelope 2.44s var(--km-ease) both; }
+    .kr-motion-play .km-drape { animation:km-drape-left 1.55s var(--km-ease) .35s both; }
+    .kr-motion-play .km-drape+.km-drape { animation-name:km-drape-right; }
+    .kr-motion-play .km-valance { animation:km-valance .76s var(--km-ease) 1.37s both; }
+    .kr-motion-play .km-theater { animation:km-stage-mark 1.55s var(--km-ease) .36s both; }
+    .kr-motion-play .km-print { animation:km-print 2.4s var(--km-ease) both; }
+    .kr-motion-play .km-darkroom { animation:km-darkroom 1.62s var(--km-ease) .21s both; }
+    .kr-motion-play .km-print-tab { animation:km-tab 1.48s var(--km-ease) .51s both; }
+    .kr-motion-play .km-sheet { animation:km-sheet-left 1.58s var(--km-ease) .3s both; }
+    .kr-motion-play .km-sheet+.km-sheet { animation:km-sheet-right 1.52s var(--km-ease) .39s both; }
+    .kr-motion-play .km-vellum-card { animation:km-vellum 2.32s var(--km-ease) both; }
+    .kr-motion-play .km-origami { animation:km-origami 2.42s var(--km-ease) both; }
+    .kr-motion-play .km-origami > i { animation:km-open-x .83s var(--km-ease) .34s both; }
+    .kr-motion-play .km-origami > i:nth-of-type(2) { animation:km-open-y .83s var(--km-ease) .53s both; }
+    .kr-motion-play .km-origami > i:nth-of-type(3) { animation:km-open-x .84s var(--km-ease) .64s both; }
+    .kr-motion-play .km-origami > i:nth-of-type(4) { animation:km-open-y .84s var(--km-ease) .8s both; }
+    .kr-motion-play .km-arch { animation:km-arch 2.35s var(--km-ease) both; }
+    .kr-motion-play .km-arch i { animation:km-arch-left 1.18s var(--km-ease) .52s both; }
+    .kr-motion-play .km-arch i+i { animation-name:km-arch-right; }
+    .kr-motion-play .km-arch b { animation:km-arch-lock .74s var(--km-ease) .25s both; }
+    .kr-motion-play .km-flower i { animation:km-bloom 2.05s var(--km-ease) calc(.05s + var(--petal)*.065s) both; }
+    .kr-motion-play .km-flower .km-mark { animation:km-bloom-mark 2.22s var(--km-ease) both; }
+    .kr-motion-play .km-film { animation:km-film 2.45s cubic-bezier(.63,.11,.23,.97) both; }
+    .kr-motion-play .km-foil { animation:km-foil 2.43s var(--km-ease) both; }
+    .kr-motion-play .km-foil i { animation:km-sheen 1.26s var(--km-ease) .42s both; }
+    .kr-motion-play .km-foil-ray { animation:km-ray .7s var(--km-ease) 1.6s both; }
+    .kr-motion-play .km-press { animation:km-press 2.35s var(--km-ease) both; }
+    .kr-motion-play .km-press-under { animation:km-press-under 1.22s var(--km-ease) .86s both; }
+    .kr-motion-play .km-stamp { animation:km-stamp 1.72s var(--km-ease) .14s both; }
+    .kr-motion-play .km-record { animation:km-vinyl 2.18s var(--km-ease) .16s both; }
+    .kr-motion-play .km-vinyl { animation:km-sleeve 2.48s var(--km-ease) both; }
+  }
+}
+@keyframes km-clear { 0%,69% { opacity:1; visibility:visible; } 99% { opacity:0; } 100% { opacity:0; visibility:hidden; } }
+@keyframes km-ribbon { 0% { scale:1; } 35% { scale:1.13 .77; } to { transform:translate(83%,-25%) rotate(-17deg); opacity:0; } }
+@keyframes km-bow { to { transform:translateX(-142%) rotate(54deg) scaleX(1.55); } }
+@keyframes km-bow-other { to { transform:translateX(145%) scaleX(-1.55) rotate(46deg); } }
+@keyframes km-knot { to { scale:.45; opacity:0; } }
+@keyframes km-flap { 0% { rotate:x 0deg; } 65%,100% { rotate:x 153deg; filter:brightness(.88); } }
+@keyframes km-letter { 0% { translate:0 0; } 100% { translate:0 -64%; scale:1.04; z-index:4; } }
+@keyframes km-envelope { from { translate:0 5%; opacity:.94; } 66% { translate:0 0; opacity:1; } to { translate:0 18%; opacity:.12; } }
+@keyframes km-drape-left { 15% { translate:-3%; } to { translate:-102%; scale:.69 1; } }
+@keyframes km-drape-right { 15% { translate:3%; } to { translate:102%; scale:.69 1; } }
+@keyframes km-valance { to { translate:0 -103%; } }
+@keyframes km-stage-mark { from { scale:.72; opacity:0; } 76% { opacity:1; scale:1; } to { opacity:.58; } }
+@keyframes km-print { from { opacity:0; transform:translateY(13%) rotate(-8deg) scale(.8); } 28%,74% { opacity:1; transform:translateY(0) rotate(5deg) scale(1); } to { opacity:.18; transform:translateY(3%) rotate(5deg) scale(1.04); } }
+@keyframes km-darkroom { 0%,20% { opacity:1; filter:blur(3px); } to { opacity:0; filter:blur(0); } }
+@keyframes km-tab { from { opacity:0; translate:0 65%; } 46% { opacity:.64; translate:0 0; } to { opacity:0; translate:31% -45%; } }
+@keyframes km-sheet-left { 0% { translate:0 0; } 38% { translate:-12% 4%; } to { translate:-91% -36%; rotate:-24deg; opacity:.06; } }
+@keyframes km-sheet-right { 0% { translate:0 0; } 37% { translate:13% -3%; } to { translate:89% 36%; rotate:24deg; opacity:.06; } }
+@keyframes km-vellum { 0% { scale:.83; } 65% { scale:1; rotate:1deg; } to { scale:1.08; rotate:1deg; opacity:.48; } }
+@keyframes km-open-x { to { rotate:x 175deg; opacity:.08; } }
+@keyframes km-open-y { to { rotate:y -174deg; opacity:.08; } }
+@keyframes km-origami { 0% { transform:rotate(-16deg) scale(.79); } 64% { transform:rotate(0) scale(1); } to { transform:rotate(0) scale(1.07); opacity:.37; } }
+@keyframes km-arch { from { scale:.86; } 70% { scale:1; } to { scale:1.035; opacity:.54; } }
+@keyframes km-arch-left { to { rotate:y -111deg; filter:brightness(.8); } }
+@keyframes km-arch-right { to { rotate:y 111deg; filter:brightness(.8); } }
+@keyframes km-arch-lock { 22% { scale:1.17; } to { translate:0 -46%; scale:.43; opacity:0; } }
+@keyframes km-bloom { 0% { transform:rotate(calc(var(--petal)*45deg - 37deg)) scale(.21,.57); } 57% { transform:rotate(calc(var(--petal)*45deg)) scale(1,1.03); } to { transform:rotate(calc(var(--petal)*45deg + 15deg)) translateY(-38%) scale(1.05,1.2); opacity:.16; } }
+@keyframes km-bloom-mark { 0% { scale:.53; opacity:.84; } 65% { scale:1; } to { scale:.93; opacity:.55; } }
+@keyframes km-film { 0% { transform:translateX(82%) rotate(-13deg); } 42%,65% { transform:translateX(0) rotate(-13deg); } 100% { transform:translateX(-71%) rotate(-13deg); opacity:.4; } }
+@keyframes km-foil { 0% { transform:rotate(-11deg) scale(.86); } 66% { transform:rotate(-3deg) scale(1); } to { transform:rotate(1deg) scale(1.05); opacity:.26; } }
+@keyframes km-sheen { to { left:133%; } }
+@keyframes km-ray { 0% { opacity:0; } 44% { opacity:.69; } to { transform:translateX(90%); opacity:0; } }
+@keyframes km-press { 0%,28% { transform:rotate(-8deg) scale(1); } 35% { transform:rotate(-8deg) scale(.97); } 64% { transform:rotate(-4deg) scale(1); } to { transform:translate(-21%,11%) rotate(-13deg); opacity:.19; } }
+@keyframes km-press-under { to { transform:translate(48%,-18%) rotate(19deg); opacity:.23; } }
+@keyframes km-stamp { from { transform:translate(23%,-148%) rotate(12deg) scale(1.28); opacity:.43; } 32% { transform:translate(0) rotate(0) scale(.99); opacity:1; } 52% { transform:translate(0) scale(1); } to { transform:translate(32%,-139%) rotate(-11deg); opacity:0; } }
+@keyframes km-sleeve { 0% { scale:.87; } 59% { scale:1; } to { translate:-13% 0; opacity:.16; } }
+@keyframes km-vinyl { from { transform:translateX(-24%) rotate(-55deg); } 50%,61% { transform:translateX(48%) rotate(153deg); } to { transform:translateX(117%) rotate(310deg); opacity:.46; } }
+
