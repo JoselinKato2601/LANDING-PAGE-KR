@@ -8,26 +8,26 @@
   <link rel="icon" href="assets/favicon.svg">
   <link rel="stylesheet" href="kr-origami-demo.css">
   <script defer src="kr-qr.js"></script>
-  <script type="module" src="kr-origami-demo.mjs"></script>
+  <script type="module" src="kr-origami-demo.mjs?v=2"></script>
 </head>
 <body>
   <header class="paper-top"><a href="invitaciones.html" aria-label="Volver a KR Invitaciones"><span>KR</span> Invitaciones</a><a href="invitaciones.html">Volver al catálogo</a></header>
   <main class="paper-content">
-    <div class="paper-heading"><h1>Figuras de papel <em>con QR</em></h1><p>Elige una figura para decorar la mesa. Puedes verla armada, revisar sus dobleces y descargar la plantilla de ejemplo en tamaño carta.</p></div>
+    <div class="paper-heading"><h1>Figuras de papel <em>con QR</em></h1><p>Elige una figura y mira cómo queda al doblar una hoja carta completa. Cada ejemplo incluye el QR y la guía de dobleces.</p></div>
     <div class="paper-layout">
       <nav class="paper-options" aria-label="Figuras de papel">
-        <button type="button" aria-pressed="true" data-figure="mariposa"><span>Mariposa</span><small>Fácil</small></button>
-        <button type="button" aria-pressed="false" data-figure="zorro"><span>Zorro</span><small>Intermedio</small></button>
-        <button type="button" aria-pressed="false" data-figure="loto"><span>Flor de loto</span><small>Elaborado</small></button>
+        <button type="button" aria-pressed="true" data-figure="zorro"><span>Zorro</span><small>Fácil</small></button>
+        <button type="button" aria-pressed="false" data-figure="pez"><span>Pez</span><small>Intermedio</small></button>
+        <button type="button" aria-pressed="false" data-figure="corazon"><span>Corazón</span><small>Elaborado</small></button>
       </nav>
       <section class="paper-stage" aria-labelledby="paper-name">
-        <div class="paper-stage-top"><h2 id="paper-name">Mariposa</h2><div class="paper-modes" role="group" aria-label="Vista"><button type="button" data-mode="assembled" aria-pressed="true">Figura armada</button><button type="button" data-mode="flat" aria-pressed="false">Plano de corte y dobleces</button></div></div>
-        <div class="paper-visual"><canvas id="paper-canvas" width="840" height="520" role="img" aria-label="Mariposa de papel"></canvas></div>
+        <div class="paper-stage-top"><h2 id="paper-name">Zorro</h2><div class="paper-modes" role="group" aria-label="Vista"><button type="button" data-mode="assembled" aria-pressed="true">Figura armada</button><button type="button" data-mode="flat" aria-pressed="false">Plano de dobleces</button></div></div>
+        <div class="paper-visual"><canvas id="paper-canvas" width="840" height="520" role="img" aria-label="Zorro de papel"></canvas></div>
         <div class="paper-actions"><p id="paper-description" aria-live="polite"></p><a id="paper-destination" target="_blank" rel="noopener noreferrer">Abrir enlace de ejemplo ↗</a></div>
       </section>
       <aside class="paper-instructions" aria-label="Plantilla de ejemplo">
         <label>El QR abre<select id="paper-target"><option value="invitacion">La invitación</option><option value="album">El álbum privado</option></select></label>
-        <h2>Cómo se arma</h2><ol id="paper-steps"></ol>
+        <h2>Cómo se dobla</h2><ol id="paper-steps"></ol>
         <a id="paper-download" class="paper-download">Descargar plantilla de ejemplo ↓</a>
       </aside>
     </div>

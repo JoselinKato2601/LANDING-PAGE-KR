@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="kr-celebrar.css">
   <script defer src="kr-celebrar.js"></script>
   <link rel="stylesheet" href="kr-catalogo-entradas.css?v=1">
-  <script defer src="kr-autoservicio.js?v=12"></script>
+  <script defer src="kr-autoservicio.js?v=13"></script>
   <script defer src="kr-creacion.js?v=12"></script>
 </head>
 <body class="invitation-page">
@@ -104,14 +104,14 @@
         <div class="qr-print-header"><h2 id="qr-print-title">Imprimir el QR</h2><button type="button" class="build-link" id="qr-print-close">Cerrar</button></div>
         <div class="qr-print-layout">
           <div>
-            <label>Formato<select id="qr-print-format"><option value="hoja">Hoja sin dobleces</option><option value="mariposa">Mariposa · fácil</option><option value="zorro">Zorro · intermedio</option><option value="loto">Flor de loto · elaborado</option></select></label>
+            <label>Formato<select id="qr-print-format"><option value="hoja">Hoja sin dobleces</option><option value="zorro">Zorro · fácil</option><option value="pez">Pez · intermedio</option><option value="corazon">Corazón · elaborado</option></select></label>
             <p id="qr-print-description"></p>
             <ol id="qr-print-steps"></ol>
             <a class="build-link" href="origami-qr.html" target="_blank" rel="noopener noreferrer">Explorar figuras en grande ↗</a>
           </div>
           <figure class="qr-print-figure"><div class="qr-paper-preview" id="qr-paper-preview" data-format="hoja">
             <canvas id="qr-paper-canvas" width="650" height="425" role="img" aria-label="Vista previa de la hoja con QR"></canvas>
-          </div><figcaption><button type="button" class="build-link" id="qr-fold-toggle" hidden aria-pressed="false">Ver plano de corte y dobleces</button></figcaption></figure>
+          </div><figcaption><button type="button" class="build-link" id="qr-fold-toggle" hidden aria-pressed="false">Ver plano de dobleces</button></figcaption></figure>
         </div>
         <div class="delivery-actions"><button type="button" class="button invite-button" id="qr-print-download">Descargar PDF</button><button id="delivery-download-qr" type="button" class="build-secondary">Guardar solo el QR en PNG</button></div>
         <p id="qr-print-status" role="status"></p>
@@ -318,6 +318,8 @@
               <header class="editor-pane-title"><h1 id="editor-gallery-title" tabindex="-1">Fotos y video</h1><p>Agrega recuerdos que tus invitados podrán ver al recorrer la invitación.</p></header>
               <div data-feature-slot="gallery"></div>
               <div id="public-gallery">
+                <label class="editor-choice"><input type="checkbox" id="show-paper-figures"> Mostrar figuras de origami en la invitación</label>
+                <p class="editor-field-note">Tus invitados podrán verlas armadas y abrir la guía para doblar una hoja completa con el QR del evento.</p>
                 <label class="editor-choice"><input type="checkbox" id="shared-album"> Álbum para que tus invitados suban fotos <span id="shared-album-price"></span></label>
                 <p class="editor-field-note">Quienes confirmen su asistencia podrán entrar al álbum privado, compartir fotos con su nombre y descargar recuerdos hasta que venza la invitación.</p>
                 <p>Puedes agregar hasta cuatro fotos. Están incluidas en tu invitación.</p>
