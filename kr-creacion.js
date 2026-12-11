@@ -2,7 +2,10 @@
   'use strict';
 
   const { categories, templates } = KREvents;
-  const entryTools = await import('./kr-entradas.mjs?v=1');
+  const [entryTools,mediaTools] = await Promise.all([
+    import('./kr-entradas.mjs?v=1'),import('./kr-media.mjs?v=1')
+  ]);
+  const {musicSource,musicInvitation,mediaFrameSources}=mediaTools;
   const byId = id => document.getElementById(id);
   const form = byId('client-request');
   const status = byId('client-submit-status');
@@ -25,7 +28,6 @@
   const grantDigest = validToken ? new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))) : null;
   const storageKey = grantDigest ? publicDraft + '-' + [...grantDigest.slice(0,12)].map(byte => byte.toString(16).padStart(2,'0')).join('') : publicDraft;
   const albumHosts = new Set(['drive.google.com','photos.google.com','photos.app.goo.gl','1drv.ms','onedrive.live.com','www.dropbox.com','dropbox.com','icloud.com','www.icloud.com']);
-  const musicHosts = new Set(['youtube.com','www.youtube.com','music.youtube.com','youtu.be','open.spotify.com','spotify.link','music.apple.com']);
   const linkTitles = {musicLinks:'Enlace de música',albumLinks:'Enlace de la carpeta compartida',giftLinks:'Enlace de la mesa de regalos'};
   const money = amount => '$' + amount.toLocaleString('es-MX');
   const dateFormat = new Intl.DateTimeFormat('es-MX',{dateStyle:'long',timeZone:'UTC'});
@@ -36,7 +38,7 @@
       <label>Enlace a tu WhatsApp o formulario<input name="reply" type="url" maxlength="1000" placeholder="https://"></label>`},
     {id:'gallery',name:'Galería de fotos y video',fields:[],markup:`
       <div class="editor-media-grid"><div data-media-slot="gallery-1"></div><div data-media-slot="gallery-2"></div><div data-media-slot="gallery-3"></div><div data-media-slot="gallery-4"></div></div><div data-media-slot="video"></div>`},
-    {id:'music',name:'Playlist o música',fields:['musicLinks'],markup:`<p class="editor-field-note">YouTube, Spotify o Apple Music.</p><div data-link-list="musicLinks"></div>`},
+    {id:'music',name:'Playlist o música',fields:['musicLinks'],markup:`<p class="editor-field-note">Pega el enlace completo de YouTube, Spotify, Apple Music o SoundCloud para escuchar desde la invitación.</p><div data-link-list="musicLinks"></div>`},
     {id:'album',name:'Álbum compartido',fields:['albumLinks'],markup:`<p class="editor-field-note">Pega el enlace de una carpeta compartida, como Drive o Google Fotos.</p><div data-link-list="albumLinks"></div>`},
     {id:'gifts',name:'Mesa de regalos',fields:['giftLinks'],markup:`<p class="editor-field-note">Pega un enlace o sube la imagen del QR que te dieron.</p><div data-link-list="giftLinks"></div>`}
   ];
@@ -50,7 +52,7 @@
   const continueButton = byId('editor-next');
   const catalog = document.querySelectorAll('[data-catalog-view]');
   const largeScreen = matchMedia('(min-width: 64rem)');
-  const previewSections = {info:'preview-welcome',location:'preview-location',reply:'preview-cover',gallery:'preview-gallery',music:'preview-links',extras:'preview-program'};
+  const previewSections = {info:'preview-welcome',location:'preview-location',reply:'preview-cover',gallery:'preview-gallery',music:'preview-music',extras:'preview-program'};
   let activeStep = query.get('modo')==='diy'||query.get('paso')==='entrada'?'look':'info';
   let previewTimer;
   let liveFrame;
@@ -97,22 +99,68 @@
 
   function checkLink(field, key) {
     const link = httpsLink(field.value.trim());
-    const allowed = key === 'albumLinks' ? albumHosts : key === 'musicLinks' ? musicHosts : null;
-    const valid = !field.value.trim() || Boolean(link && link.length <= 1000 && (!allowed || allowed.has(new URL(link).hostname)));
+    const allowed = key === 'albumLinks' ? albumHosts : null;
+    const valid = !field.value.trim() || Boolean(link && link.length <= 1000 && (!allowed || allowed.has(new URL(link).hostname)) && (key !== 'musicLinks' || musicSource(link)));
     field.setCustomValidity(valid ? '' : 'Ingresa un enlace HTTPS del servicio indicado.');
     return valid;
   }
 
-  function renderLinkRow(list, value = '') {
+  function readMusicOptions(list, draft = false) {
+    return [...list.querySelectorAll('.editor-link-row')].map(row=>{
+      const url=row.querySelector('[data-link-value]').value.trim();
+      const purpose=row.querySelector('[data-music-purpose]').value;
+      const collabUrl=row.querySelector('[data-music-invite]').value.trim();
+      return {url,purpose,collabUrl};
+    }).filter(option=>draft || (option.url && option.purpose))
+      .map(option=>!draft&&option.purpose!=='collaborate'?{...option,collabUrl:''}:option);
+  }
+
+  function configureMusicRow(row, field, saved = {}) {
+    const purpose=row.querySelector('[data-music-purpose]');
+    const invite=row.querySelector('[data-music-invite]');
+    const preview=row.querySelector('[data-music-preview]');
+    purpose.value=saved.purpose||'';
+    invite.value=saved.collabUrl||'';
+    function refresh() {
+      const source=musicSource(field.value.trim());
+      invite.closest('label').hidden=purpose.value!=='collaborate';
+      row.querySelector('[data-music-guidance]').hidden=purpose.value!=='collaborate';
+      invite.required=purpose.value==='collaborate' && !!source;
+      invite.setCustomValidity(purpose.value==='collaborate' && invite.value.trim() && !musicSource(invite.value.trim())
+        ? 'Pega un enlace de colaboración del servicio de música.' : '');
+      const output=source?musicInvitation(source,{
+        purpose:purpose.value,collabUrl:invite.value.trim()
+      }):'';
+      if (preview.dataset.markup===output) return;
+      preview.dataset.markup=output;
+      preview.hidden=!output;
+      preview.querySelector('[data-music-result]').innerHTML=output;
+      row.querySelector('[data-music-unavailable]').hidden=!source || !!source.player;
+    }
+    for (const input of [field,purpose,invite]) input.addEventListener('input',refresh);
+    refresh();
+  }
+
+  function renderLinkRow(list, value = '', musicOption) {
     const key = list.dataset.linkList;
     const row = document.createElement('div');
     row.className = 'editor-link-row';
     row.innerHTML = `<label>${linkTitles[key]}<input data-link-value type="url" maxlength="1000" placeholder="https://"></label>
       ${key === 'giftLinks' ? '<label>Leer QR de una foto<input type="file" accept="image/png,image/jpeg,image/webp" data-qr-file></label><img class="editor-qr" data-qr-image width="110" height="110" alt="QR de la mesa de regalos" hidden><p class="invite-status" role="status" data-qr-status></p>' : ''}
+      ${key === 'musicLinks' ? `<div class="editor-music-options">
+        <label>Cómo quieres compartirla<select data-music-purpose>
+          <option value="">Según el enlace</option><option value="song">Una canción para ambientar</option>
+          <option value="playlist">Playlist para escuchar</option><option value="collaborate">Playlist para añadir canciones</option></select></label>
+        <label hidden>Enlace para invitar a colaborar<input data-music-invite type="url" maxlength="1000" placeholder="https://"></label>
+        <p class="editor-field-note" data-music-guidance hidden>Activa la colaboración en la plataforma y pega aquí el enlace para invitar a tus invitados. El enlace de arriba es para escuchar. Algunos enlaces de colaboración caducan.</p>
+        <p class="editor-field-note" data-music-unavailable hidden>Este enlace abre en la plataforma. Pega el enlace completo de la canción o playlist para mostrar el reproductor.</p>
+        <details data-music-preview class="editor-media-player" hidden><summary>Escuchar aquí</summary><div data-music-result></div></details>
+      </div>` : ''}
       <button class="build-link" type="button" data-remove-link>Quitar enlace</button>`;
     const field = row.querySelector('[data-link-value]');
     field.value = value;
     list.insertBefore(row,list.querySelector('[data-add-link]'));
+    if(key==='musicLinks')configureMusicRow(row,field,musicOption);
     function renderQR() {
       if (key !== 'giftLinks') return;
       const image = row.querySelector('[data-qr-image]');
@@ -216,7 +264,10 @@
     for (const list of lists) {
       const name = list.dataset.linkList;
       const extra = extras.find(option => option.fields.includes(name));
-      if (selectedExtra(extra.id)) values[name] = listValues(list).filter(Boolean);
+      if (selectedExtra(extra.id)) {
+        values[name] = listValues(list).filter(Boolean);
+        if (name==='musicLinks') values.musicOptions=readMusicOptions(list);
+      }
     }
     if (!includePrivate) {
       delete values.email;
@@ -263,7 +314,7 @@
   for (const list of lists) {
     const previous = {musicLinks:'music',albumLinks:'album',giftLinks:'gifts'}[list.dataset.linkList];
     const values = saved?.links?.[list.dataset.linkList] || (saved?.fields?.[previous] ? [saved.fields[previous]] : ['']);
-    for (const value of values.slice(0,4)) renderLinkRow(list,value);
+    values.slice(0,4).forEach((value,index)=>renderLinkRow(list,value,list.dataset.linkList==='musicLinks'?saved?.musicOptions?.[index]:undefined));
     syncList(list);
   }
   if (definition(query.get('plantilla'))) fields.template.value = query.get('plantilla');
@@ -284,7 +335,7 @@
       }
       const links = Object.fromEntries(lists.map(list => [list.dataset.linkList,listValues(list)]));
       const selected = extras.filter(extra => selectedExtra(extra.id)).map(extra => extra.id);
-      localStorage.setItem(storageKey,JSON.stringify({fields:values,links,extras:selected}));
+      localStorage.setItem(storageKey,JSON.stringify({fields:values,links,extras:selected,musicOptions:readMusicOptions(lists.find(list=>list.dataset.linkList==='musicLinks'),true)}));
       if (visible) byId('editor-save-status').textContent = 'Borrador guardado en este navegador.';
     } catch {
       byId('editor-save-status').textContent = 'El navegador no pudo guardar el borrador.';
@@ -344,7 +395,9 @@
     }).join('');
     const info = value => value ? `<p class="preview-lines">${escaped(value)}</p>` : '';
     const action = (label,value) => value ? `<span class="event-button event-secondary">${label}</span>` : '';
-    const styles = ['kr-estudio.css','kr-plantillas.css','kr-diseno-eventos.css','kr-creacion.css?v=5']
+    const musicOptions = new Map((values.musicOptions || []).map(option=>[option.url,option]));
+    const musicPreview = (values.musicLinks || []).map(url=>musicInvitation(musicSource(url),musicOptions.get(url))).join('');
+    const styles = ['kr-estudio.css','kr-plantillas.css','kr-diseno-eventos.css','kr-creacion.css?v=5','kr-media.css?v=1']
       .map(name => `<link rel="stylesheet" href="${escaped(new URL(name,location.href).href)}">`).join('');
     return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Vista previa de tu invitación</title>${styles}</head>
       <body class="event-page composition-${template.art[0]} published-preview${live ? ' live-draft' : ''}" style="--event-paper:${paper};--event-ink:${ink};--event-accent:${accent};--event-soft:${soft};--event-cover:${cover}">
@@ -359,15 +412,28 @@
         ${values.venue || map ? `<div class="event-band"><section class="event-container event-section" id="preview-location"><h2>Dónde nos vemos</h2>${info(values.venue)}${info(values.address)}${action('Cómo llegar',map)}</section></div>` : ''}
         ${values.itinerary || values.dress ? `<section class="event-container event-section" id="preview-program"><h2>Detalles de la celebración</h2>${values.itinerary ? '<h3>Itinerario</h3>' + info(values.itinerary) : ''}${values.dress ? '<h3>Vestimenta</h3>' + info(values.dress) : ''}</section>` : ''}
         ${photoLinks.length || eventVideo ? `<section class="event-container event-section" id="preview-gallery"><h2>Galería</h2>${eventVideo ? `<video src="${escaped(eventVideo)}" controls playsinline preload="metadata" aria-label="Video del evento"></video>` : ''}<div class="event-gallery">${photoLinks.map(src => `<img src="${escaped(src)}" alt="" loading="lazy">`).join('')}</div></section>` : ''}
-        ${giftPreview || values.albumLinks?.length || values.musicLinks?.length ? `<section class="event-container event-section" id="preview-links"><h2>Más del evento</h2><div class="event-actions">${giftPreview}${(values.albumLinks || []).map(link => action('Álbum compartido',httpsLink(link))).join('')}${(values.musicLinks || []).map(link => action('Escuchar música',httpsLink(link))).join('')}</div></section>` : ''}
+        ${giftPreview || values.albumLinks?.length || musicPreview ? `<section class="event-container event-section" id="preview-links"><h2>Más del evento</h2><div class="event-actions">${giftPreview}${(values.albumLinks || []).map(link => action('Álbum compartido',httpsLink(link))).join('')}</div>${musicPreview ? `<div id="musica" class="event-panel kr-music-panel">${musicPreview}</div>` : ''}</section>` : ''}
         </main></body></html>`;
   }
 
   async function previewHtml(template) {
     if (checkout?.isPublic) {
-      try { return await checkout.preview(); } catch { /* Keep an editable local preview while fields are incomplete. */ }
+      try { return playbackPolicy(await checkout.preview()); } catch { /* Keep an editable local preview while fields are incomplete. */ }
     }
-    return draftPage(template,true);
+    return playbackPolicy(draftPage(template,true));
+  }
+
+  function playbackPolicy(html) {
+    const policy="script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src "+
+      mediaFrameSources+" https://www.google.com https://www.openstreetmap.org";
+    // The isolated invitation cannot execute scripts, while the allowed player frames can.
+    return html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'')
+      .replace('<head>','<head><meta http-equiv="Content-Security-Policy" content="'+policy+'">');
+  }
+
+  function setPlaybackSandbox(frame) {
+    frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation');
+    frame.allow='encrypted-media; fullscreen; picture-in-picture';
   }
 
   async function renderLive(section) {
@@ -379,7 +445,7 @@
       liveFrame = document.createElement('iframe');
       liveFrame.title = 'Vista previa de tu invitación en tiempo real';
       liveFrame.referrerPolicy = 'no-referrer';
-      liveFrame.setAttribute('sandbox','allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+      setPlaybackSandbox(liveFrame);
       liveFrame.addEventListener('load',bindPreviewVideo);
       byId('editor-live').replaceChildren(liveFrame);
     }
@@ -398,7 +464,7 @@
       return;
     }
     doc.body.replaceWith(doc.adoptNode(parsed.body));
-    const targets = {'preview-welcome':'anfitriones','preview-location':'ubicacion','preview-program':'itinerario','preview-gallery':'recuerdos','preview-links':'regalos-y-asistencia','preview-cover':'contenido'};
+    const targets = {'preview-welcome':'anfitriones','preview-location':'ubicacion','preview-program':'itinerario','preview-gallery':'recuerdos','preview-music':'musica','preview-links':'regalos-y-asistencia','preview-cover':'contenido'};
     const target = section && (doc.getElementById(section) || doc.getElementById(targets[section]));
     doc.scrollingElement.scrollTop = target ? target.offsetTop : scroll;
   }
@@ -557,9 +623,9 @@
     frame.title = 'Invitación en tamaño de teléfono';
     frame.referrerPolicy = 'no-referrer';
     if (mode === 'draft') {
-      frame.setAttribute('sandbox','allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+      setPlaybackSandbox(frame);
       frame.addEventListener('load',bindPreviewVideo);
-      frame.srcdoc = draftPage(template);
+      frame.srcdoc = playbackPolicy(draftPage(template));
       void previewHtml(template).then(html => { if (phone.open && frame.isConnected) frame.srcdoc = html; });
     } else {
       frame.src = sample + '&vista=telefono';
@@ -737,7 +803,7 @@
     }
   });
   if (token) stepButtons.find(button=>button.dataset.step==='sections').hidden = true;
-  checkout = KRAutoservicio.setup({form,templates,publisher,readFields,fileStore,privateMode:Boolean(token),entryTools,draftScope:storageKey,
+  checkout = KRAutoservicio.setup({form,templates,publisher,readFields,fileStore,privateMode:Boolean(token),entryTools,draftScope:storageKey,mediaTools,
     template:()=>definition(fields.template.value),refreshPreview:()=>queuePreview()});
   void confirmAccess();
   fileStore.ready.then(() => queuePreview());
