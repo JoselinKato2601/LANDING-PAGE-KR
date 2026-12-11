@@ -289,8 +289,9 @@ body.live-draft { overflow-anchor:none; }
 .editor-link-row .build-link { justify-self:start; }
 .editor-qr { display:block; width:110px; height:110px; object-fit:contain; background:#fff; }
 .editor-media-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 13px; }
-.client-create input[type="file"] { min-width:0; width:100%; padding:7px 8px; }
-.client-create input[type="file"]::file-selector-button { cursor:pointer; }
+.client-create input[type="file"] { min-width:0; width:100%; padding:.4rem 0; font:inherit; }
+.client-create input[type="file"]::file-selector-button { cursor:pointer; padding:.58rem .85rem; margin-inline-end:.7rem; border:1px solid #855366; border-radius:.35rem; background:#f5e9ef; color:#532b41; font:inherit; font-weight:650; }
+.client-create input[type="file"]:focus-visible { outline:2px solid #855366; outline-offset:3px; }
 .client-create .media-filename { display:block; overflow-wrap:anywhere; font-size:.8rem; color:var(--invite-muted); }
 .place-picker { margin:0 0 16px; }
 .place-results { display:grid; gap:6px; list-style:none; padding:0; margin:9px 0 14px; }

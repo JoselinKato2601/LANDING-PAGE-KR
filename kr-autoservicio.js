@@ -345,6 +345,7 @@
     const emptyGift=()=>({url:'',name:'',image:'',note:''});
     const getRsvp=()=>form.querySelector('[name="publicRsvp"]:checked').value;
     const guests=byId('rsvp-list-mode');
+    const rosterAccess=byId('rsvp-roster-access');
     const maximum=byId('rsvp-max');
     const children=byId('rsvp-children');
     const sharedAlbum=byId('shared-album');
@@ -370,7 +371,7 @@
     function design() {
       return {...theme(),sections:state.sections,galleryStyle:galleryStyle.value,blocks:state.mode==='diy'?Object.fromEntries([...blockOptions].map(([key,field])=>[key,field.value])):undefined,gifts:byId('enable-gift-links').checked?giftValues().filter(x=>x.url):[],
         giftNote:byId('enable-gift-note').checked?byId('gift-note').value:'',rsvp:getRsvp(),
-        phone:byId('rsvp-phone').value,guestMode:guests.value,maxCompanions:Number(maximum.value),childrenAllowed:children.value==='allowed',sharedAlbum:sharedAlbum.checked,confirmEffect:effect.value,confirmColor:effectColor.value,roster:guests.value==='roster'?roster():[]};
+        phone:byId('rsvp-phone').value,guestMode:guests.value,rosterAccess:rosterAccess.value,maxCompanions:Number(maximum.value),childrenAllowed:children.value==='allowed',sharedAlbum:sharedAlbum.checked,confirmEffect:effect.value,confirmColor:effectColor.value,roster:guests.value==='roster'?roster():[]};
     }
 
     const selectedVideo=()=>new Map(fileStore.entries(true)).get('video');
@@ -500,6 +501,7 @@
       byId('rsvp-capacity-summary').textContent=cap?`Hasta ${cap+1} personas por grupo: el titular y ${cap} acompañantes.`:'Pase individual, sin acompañantes.';
       byId('shared-album-price').textContent=state.prices?.albumPrice?'· +'+peso(state.prices.albumPrice):'';
       byId('rsvp-roster').hidden=guests.value!=='roster';
+      byId('roster-access-help').textContent=rosterAccess.value==='name'?'Usarán su nombre tal como aparece en la lista. Alguien que conozca un nombre podría identificarse con él.':'Podrás copiar un código distinto para cada persona desde tu lista privada.';
       byId('rsvp-color-row').hidden=effect.value!=='color';
       byId('rsvp-preview-effect').disabled=effect.value==='none';
       syncEntryContent();
@@ -565,7 +567,7 @@
       galleryStyle.value=draft?.galleryStyle||'slider';
       markKind.value=draft?.markKind||'initials';markText.value=draft?.markText||'';entryPortrait=draft?.entryPortrait||'';
       children.value=draft?.childrenAllowed?'allowed':'adults';sharedAlbum.checked=!!draft?.sharedAlbum;
-      guests.value=draft?.guestMode||'open';maximum.value=draft?.maxCompanions??(draft?.companions?9:0);
+      guests.value=draft?.guestMode||'open';rosterAccess.value=draft?.rosterAccess||'code';maximum.value=draft?.maxCompanions??(draft?.companions?9:0);
       effect.value=draft?.confirmEffect||'confetti';effectColor.value=draft?.confirmColor||'#a84c69';
       for(const entry of draft?.rosterDraft?.length?draft.rosterDraft:[undefined])addPerson(entry);
       if(draft?.template===template().id) {
@@ -606,7 +608,7 @@
     try { stored=JSON.parse(localStorage.getItem(orderKey(id))); } catch {}
     orderToken=nativeToken||stored?.token;
 
-    let guestMode='',guestMax=0,editId=null;
+    let guestMode='',guestMax=0,editId=null,guestPage=0,guestFamily=false,guestAccess='code';
     const guestEdit=byId('guest-edit');
     function editGuest(row=null) {
       editId=row?.id||null;
@@ -618,10 +620,12 @@
     }
     async function refreshGuests() {
       const list=await jsonApi('/pedidos/'+id+'/invitados',{token:orderToken});
-      guestRows=list.rows;guestMode=list.mode;guestMax=list.max;
+      guestRows=list.rows;guestMode=list.mode;guestMax=list.max;guestFamily=list.childrenAllowed;guestAccess=list.rosterAccess;
       nameDelivery(list.name);
       const responses=guestRows.filter(row=>row.answered_at!=null).length;
-      byId('guest-totals').textContent=`${responses} respuestas · ${list.attending} confirmaciones · Personas: ${list.people} · Adultos: ${list.adults} · Niños: ${list.children}`;
+      byId('guest-totals').textContent='Respuestas: '+responses+' · Confirmaciones: '+list.attending+' · Personas: '+list.people+
+        (guestFamily?' · Adultos: '+list.adults+' · Niños: '+list.children:'');
+      for(const th of document.querySelectorAll('[data-family-count]'))th.hidden=!guestFamily;
       byId('guest-add').hidden=guestMode!=='roster';
       guestFilter();
     }
@@ -636,15 +640,28 @@
       }catch(error){ status.textContent=report(error); }
     }
     function guestFilter() {
-      const term=byId('guest-search').value.toLocaleLowerCase('es-MX');
-      byId('guest-rows').replaceChildren(...guestRows.filter(row=>row.name.toLocaleLowerCase('es-MX').includes(term)).map(row=>{
+      const normalize=value=>value.toLocaleLowerCase('es-MX').normalize('NFD').replace(/\p{M}/gu,'').trim();
+      const term=normalize(byId('guest-search').value);
+      const matching=guestRows.filter(row=>normalize(row.name).includes(term));
+      const limit=12,pages=Math.max(1,Math.ceil(matching.length/limit));
+      guestPage=Math.max(0,Math.min(guestPage,pages-1));
+      byId('guest-pagination').hidden=pages<=1;
+      byId('guest-prev').disabled=guestPage===0;
+      byId('guest-next').disabled=guestPage===pages-1;
+      byId('guest-page-label').textContent=(guestPage+1)+' de '+pages;
+      if(!matching.length) {
+        const row=document.createElement('tr'),cell=document.createElement('td');
+        cell.colSpan=guestFamily?7:5;cell.textContent=term?'No encontramos invitados con ese nombre.':'Todavía no hay personas en la lista.';
+        row.append(cell);byId('guest-rows').replaceChildren(row);return;
+      }
+      byId('guest-rows').replaceChildren(...matching.slice(guestPage*limit,(guestPage+1)*limit).map(row=>{
         const tr=document.createElement('tr');
         const response=row.attending==null?'Pendiente':row.attending?'Sí asistirá':'No asistirá';
         const companion=row.companions_max==null?'—':(row.attending?row.party-1:0)+' de '+row.companions_max;
         const total=row.companions_max==null?row.party:row.party+' de '+(row.companions_max+1);
         const children=row.children||0;
         const fields=[['Nombre',row.name],['Respuesta',response],['Total con titular',total],
-          ['Acompañantes',companion],['Adultos',row.party-children],['Niños',children]];
+          ['Acompañantes',companion],...(guestFamily?[['Adultos',row.party-children],['Niños',children]]:[])];
         for(const [label,value] of fields){
           const cell=document.createElement('td');cell.dataset.label=label;cell.textContent=value;tr.append(cell);
         }
@@ -659,7 +676,7 @@
             if(confirm('¿Quitar a '+row.name+'? Su pase dejará de funcionar.'))void saveGuestEdit({action:'remove',id:row.id});
           });
         }
-        if(row.claim_code){
+        if(row.claim_code&&guestAccess==='code'){
           action('Copiar código',async()=>{
             try {
               await navigator.clipboard.writeText(row.claim_code);
@@ -706,6 +723,14 @@
           byId('delivery-qr').src=KRQR.encode(order.publicUrl);
           byId('delivery-share-status').textContent=order.state==='scheduled'?'El enlace y el QR funcionarán a partir de la activación indicada.':'';
         }
+        const albumUrl=order.publicUrl&&order.quote.sharedAlbum?order.publicUrl+'/album':'';
+        byId('delivery-album').hidden=!albumUrl;
+        if(albumUrl) {
+          byId('delivery-album-url').value=albumUrl;
+          byId('delivery-album-open').href=albumUrl;
+          byId('delivery-album-qr').src=KRQR.encode(albumUrl);
+          byId('delivery-album-status').textContent=order.state==='scheduled'?'El enlace y el QR funcionarán cuando se active la invitación.':'';
+        }
         byId('delivery-guest').hidden=!order.publicUrl||!order.quote.hasGuestList;
         if(!byId('delivery-guest').hidden) {
           const panelUrl=new URL(location.href);panelUrl.hash=new URLSearchParams({clave:orderToken}).toString();
@@ -715,17 +740,58 @@
       } catch(error){ status.textContent=report(error); }
     }
     byId('delivery-refresh').addEventListener('click',delivery);
-    byId('guest-search').addEventListener('input',guestFilter);
+    byId('guest-search').addEventListener('input',()=>{guestPage=0;guestFilter();});
+    byId('guest-prev').onclick=()=>{guestPage--;guestFilter();};
+    byId('guest-next').onclick=()=>{guestPage++;guestFilter();};
     byId('delivery-copy').addEventListener('click',()=>copy(byId('delivery-url'),byId('delivery-share-status'),'Enlace copiado'));
     byId('guest-copy').addEventListener('click',()=>copy(byId('guest-private-link'),byId('guest-status'),'Enlace privado copiado'));
+    byId('delivery-album-copy').onclick=()=>copy(byId('delivery-album-url'),byId('delivery-album-status'),'Enlace del álbum copiado');
+    const qrDialog=byId('qr-print-dialog'),qrFormat=byId('qr-print-format');
+    const qrDesigns={
+      hoja:['Una hoja tamaño carta con el código al centro.'],
+      caballete:['Una tarjeta de dos caras que se sostiene como una A.','Recorta por el borde.','Dobla por el centro con la impresión hacia fuera.','Abre las dos caras y apóyalas sobre la mesa.'],
+      prisma:['Un centro de mesa con base plana y dos caras con QR.','Recorta y marca los tres dobleces.','Forma el triángulo con la impresión hacia fuera.','Fija la pestaña por dentro y apoya el prisma sobre su base.'],
+      acordeon:['Cuatro paneles que se sostienen de pie en zigzag.','Recorta el borde.','Dobla hacia atrás, hacia ti y otra vez hacia atrás.','Abre los paneles formando una W con el QR hacia los invitados.']
+    };
+    let qrTarget='invitacion';
+    const qrCode=()=>byId(qrTarget==='album'?'delivery-album-qr':'delivery-qr');
+    function qrPreview() {
+      const [description,...steps]=qrDesigns[qrFormat.value];
+      byId('qr-paper-preview').dataset.format=qrFormat.value;
+      byId('qr-paper-preview').querySelector('img').src=qrCode().src;
+      byId('qr-preview-label').textContent=qrTarget==='album'?'Álbum privado':'Invitación';
+      byId('qr-print-description').textContent=description;
+      byId('qr-print-steps').replaceChildren(...steps.map(step=>{
+        const item=document.createElement('li');item.textContent=step;return item;
+      }));
+    }
+    for(const button of document.querySelectorAll('[data-qr-open]'))button.onclick=()=>{
+      qrTarget=button.dataset.qrOpen;qrFormat.value='hoja';
+      byId('qr-print-title').textContent=qrTarget==='album'?'Imprimir el QR del álbum':'Imprimir el QR de la invitación';
+      byId('qr-print-status').textContent='';
+      qrPreview();qrDialog.showModal();
+    };
+    qrFormat.onchange=qrPreview;
+    byId('qr-print-close').onclick=()=>qrDialog.close();
+    byId('qr-print-download').onclick=async event=>{
+      const button=event.currentTarget,status=byId('qr-print-status'),format=qrFormat.value;
+      button.disabled=true;status.textContent='Preparando el PDF…';
+      try {
+        const response=await fetch(apiRoot+'/pedidos/'+id+'/qr/'+qrTarget+'/'+format+'.pdf',{headers:{Authorization:'Bearer '+orderToken},credentials:'omit'});
+        if(!response.ok)throw new Error('El PDF ya no está disponible.');
+        download(await response.blob(),'qr-'+qrTarget+'-'+format+'.pdf');
+        status.textContent='PDF listo.';
+      }catch(error){status.textContent=report(error);}
+      finally{button.disabled=false;}
+    };
     byId('delivery-download-qr').addEventListener('click',async()=>{
       try {
-        const img=byId('delivery-qr');await img.decode();
+        const img=qrCode();await img.decode();
         const canvas=document.createElement('canvas');canvas.width=canvas.height=640;
         const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.fillStyle='#fff';ctx.fillRect(0,0,640,640);ctx.drawImage(img,0,0,640,640);
         const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-        if(blob)download(blob,'qr-invitacion.png');
-      } catch(error){byId('delivery-share-status').textContent=report(error);}
+        if(blob)download(blob,'qr-'+qrTarget+'.png');
+      } catch(error){byId('qr-print-status').textContent=report(error);}
     });
     for(const button of document.querySelectorAll('[data-export]'))button.addEventListener('click',async()=>{
       try {

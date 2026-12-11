@@ -9,21 +9,21 @@
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="kr-estudio.css?v=10">
   <link rel="stylesheet" href="kr-invitaciones.css?v=2">
-  <link rel="stylesheet" href="kr-plantillas.css?v=5">
-  <link rel="stylesheet" href="kr-creacion.css?v=6">
+  <link rel="stylesheet" href="kr-plantillas.css?v=6">
+  <link rel="stylesheet" href="kr-creacion.css?v=7">
   <script defer src="eventos-datos.js?v=2"></script>
   <script defer src="kr-invitaciones.js?v=6"></script>
   <script defer src="kr-lugares.js"></script>
   <script defer src="kr-borrador.js"></script>
   <script defer src="kr-qr.js"></script>
   <script defer src="kr-archivos-editor.js?v=2"></script>
-  <link rel="stylesheet" href="kr-autoservicio.css?v=3">
+  <link rel="stylesheet" href="kr-autoservicio.css?v=4">
   <link rel="stylesheet" href="kr-entradas-v2.css?v=2">
   <link rel="stylesheet" href="kr-media.css?v=1">
   <link rel="stylesheet" href="kr-celebrar.css">
   <script defer src="kr-celebrar.js"></script>
   <link rel="stylesheet" href="kr-catalogo-entradas.css?v=1">
-  <script defer src="kr-autoservicio.js?v=10"></script>
+  <script defer src="kr-autoservicio.js?v=11"></script>
   <script defer src="kr-creacion.js?v=12"></script>
 </head>
 <body class="invitation-page">
@@ -83,11 +83,39 @@
         <p id="delivery-share-status" role="status"></p>
         <figure class="delivery-qr"><img id="delivery-qr" width="170" height="170" alt="QR del enlace público"></figure>
         <div class="delivery-actions">
-          <button id="delivery-download-qr" type="button" class="build-secondary">Descargar QR</button>
+          <button type="button" class="build-secondary" data-qr-open="invitacion">Ver opciones para imprimir el QR</button>
           <button type="button" data-export="invitacion.pdf" class="button invite-button">Descargar mi invitación</button>
         </div>
         <p>El PDF es un recuerdo estático para imprimir.</p>
       </div>
+      <section id="delivery-album" hidden aria-labelledby="delivery-album-title">
+        <h2 id="delivery-album-title">Álbum privado del evento</h2>
+        <p>Comparte la entrada al álbum. Cada invitado tendrá que identificarse después de confirmar su asistencia.</p>
+        <label>Enlace al álbum<input id="delivery-album-url" readonly></label>
+        <div class="delivery-actions">
+          <button id="delivery-album-copy" type="button" class="build-secondary">Copiar enlace del álbum</button>
+          <a id="delivery-album-open" class="build-link">Abrir álbum</a>
+        </div>
+        <p id="delivery-album-status" role="status"></p>
+        <figure class="delivery-qr"><img id="delivery-album-qr" width="170" height="170" alt="QR de entrada al álbum privado"></figure>
+        <button type="button" class="build-secondary" data-qr-open="album">Ver opciones para imprimir el QR del álbum</button>
+      </section>
+      <dialog class="qr-print-dialog" id="qr-print-dialog" aria-labelledby="qr-print-title">
+        <div class="qr-print-header"><h2 id="qr-print-title">Imprimir el QR</h2><button type="button" class="build-link" id="qr-print-close">Cerrar</button></div>
+        <div class="qr-print-layout">
+          <div>
+            <label>Formato<select id="qr-print-format"><option value="hoja">Hoja sin dobleces</option><option value="caballete">Caballete · fácil</option><option value="prisma">Prisma de mesa · intermedio</option><option value="acordeon">Acordeón · elaborado</option></select></label>
+            <p id="qr-print-description"></p>
+            <ol id="qr-print-steps"></ol>
+          </div>
+          <figure class="qr-print-figure"><div class="qr-paper-preview" id="qr-paper-preview" data-format="hoja">
+            <div class="qr-paper-face"><span id="qr-preview-label"></span><img width="100" height="100" alt="QR listo para escanear"></div>
+            <span class="qr-paper-fold" aria-hidden="true"></span>
+          </div><figcaption id="qr-print-caption">Vista previa de la pieza</figcaption></figure>
+        </div>
+        <div class="delivery-actions"><button type="button" class="button invite-button" id="qr-print-download">Descargar PDF</button><button id="delivery-download-qr" type="button" class="build-secondary">Guardar solo el QR en PNG</button></div>
+        <p id="qr-print-status" role="status"></p>
+      </dialog>
       <section id="delivery-guest" hidden aria-labelledby="guest-list-heading">
         <h2 id="guest-list-heading">Mi lista de invitados</h2>
         <p id="guest-limit"></p>
@@ -96,7 +124,8 @@
         <p id="guest-status" role="status"></p>
         <p id="guest-totals"></p>
         <label>Buscar por nombre<input id="guest-search" type="search"></label>
-        <div class="guest-table"><table><thead><tr><th scope="col">Nombre</th><th scope="col">Respuesta</th><th scope="col">Total del grupo con titular</th><th scope="col">Acompañantes elegidos / permitidos</th><th scope="col">Adultos</th><th scope="col">Niños</th><th scope="col">Acciones</th></tr></thead><tbody id="guest-rows"></tbody></table></div>
+        <div class="guest-table" tabindex="0" role="region" aria-label="Tabla de invitados"><table><thead><tr><th scope="col">Nombre</th><th scope="col">Respuesta</th><th scope="col">Total con titular</th><th scope="col">Acompañantes</th><th scope="col" data-family-count hidden>Adultos</th><th scope="col" data-family-count hidden>Niños</th><th scope="col">Acciones</th></tr></thead><tbody id="guest-rows"></tbody></table></div>
+        <div class="guest-pagination" id="guest-pagination" hidden><button type="button" class="build-link" id="guest-prev">Anterior</button><p id="guest-page-label" aria-live="polite"></p><button type="button" class="build-link" id="guest-next">Siguiente</button></div>
         <button id="guest-add" type="button" class="build-secondary" hidden>Añadir a la lista</button>
         <form id="guest-edit" hidden>
           <h3>Editar una persona</h3><label>Nombre completo<input id="guest-edit-name" maxlength="90" required></label>
@@ -271,7 +300,9 @@
                   </select></label>
                   <p class="editor-field-note">En la lista previa puedes dar un cupo distinto a cada persona dentro del máximo general.</p>
                   <div id="rsvp-roster" hidden>
-                    <h2>Personas invitadas</h2><p>Añade sus nombres. Desde tu lista privada podrás copiar el código que cada quien usará para confirmar.</p>
+                    <h2>Personas invitadas</h2>
+                    <label>Cómo se identifican<select id="rsvp-roster-access"><option value="code">Nombre y código personal</option><option value="name">Solo nombre</option></select></label>
+                    <p class="editor-field-note" id="roster-access-help">Podrás copiar un código distinto para cada persona desde tu lista privada.</p>
                     <div id="rsvp-roster-rows"></div><button type="button" class="build-secondary" id="rsvp-add">Añadir persona</button>
                   </div>
                   <label>Qué aparece al confirmar<select id="rsvp-effect">
@@ -288,7 +319,7 @@
               <div data-feature-slot="gallery"></div>
               <div id="public-gallery">
                 <label class="editor-choice"><input type="checkbox" id="shared-album"> Álbum para que tus invitados suban fotos <span id="shared-album-price"></span></label>
-                <p class="editor-field-note">Las fotos quedan visibles y descargables para quien tenga el enlace. Permanecen hasta que venza la invitación.</p>
+                <p class="editor-field-note">Quienes confirmen su asistencia podrán entrar al álbum privado, compartir fotos con su nombre y descargar recuerdos hasta que venza la invitación.</p>
                 <p>Puedes agregar hasta cuatro fotos. Están incluidas en tu invitación.</p>
                 <label>Cómo se muestran las fotos<select id="gallery-style"></select></label>
                 <div id="public-photo-tools"></div>
