@@ -1,6 +1,6 @@
-import {foldToSheet,paperFigures} from './kr-origami.mjs?v=2';
+import {foldSetup,foldToSheet,paperFigures} from './kr-origami.mjs?v=2';
 
-export {paperFigures};
+export {foldSetup,paperFigures};
 const pending=new WeakMap();
 
 export async function drawPaperPreview(canvas,kind,source,label,assembled=true) {
