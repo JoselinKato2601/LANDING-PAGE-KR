@@ -766,7 +766,7 @@
       foldToggle.hidden=!model;
       foldToggle.textContent=qrFlat?'Ver figura armada':'Ver plano de corte y dobleces';
       foldToggle.setAttribute('aria-pressed',String(qrFlat));
-      canvas.setAttribute('aria-label',model?model.name+(qrFlat?' con líneas de corte y doblez':' armada con QR'):'Hoja con QR');
+      canvas.setAttribute('aria-label',model?(qrFlat?'Plano de corte y dobleces de ':'Figura armada de ')+model.name.toLocaleLowerCase('es-MX'):'Hoja con QR');
       await drawPaperPreview(canvas,format,qrCode().src,label,!qrFlat);
     }
     const updateQrPreview=()=>void qrPreview().catch(()=>{byId('qr-print-status').textContent='La vista previa no se pudo cargar. Puedes descargar el PDF.';});
