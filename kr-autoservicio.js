@@ -44,7 +44,7 @@
 
   function report(error) { return error instanceof TypeError?'No pudimos conectar. Intenta de nuevo.':error.message; }
 
-  function setup({form,templates,publisher,readFields,fileStore,privateMode,entryTools,draftScope,mediaTools,template,refreshPreview}) {
+  function setup({form,templates,publisher,readFields,fileStore,privateMode,entryTools,draftScope,mediaTools,builderTools,template,refreshPreview}) {
     const apiRoot=publisher+'/api/compra';
     const draftKey='kr-diseno-cliente-v1';
     const state={prices:null,quote:null,attempt:null,version:0,quoteTimer:null,template:null,photoOrder:['gallery-1','gallery-2','gallery-3','gallery-4'],sections:[],mode:'template'};
@@ -60,14 +60,26 @@
     paletteChooser.innerHTML='<option value="">Paletas coordinadas</option>'+palettes.map(([name],i)=>`<option value="${i}">${name}</option>`).join('');
     colors.before(paletteChooser);
     paletteChooser.setAttribute('data-checkout-palette','');
-    const layout=byId('editor-layout');
-    layout.innerHTML='<label>Distribución<select id="layout-select"></select></label>';
-    const layoutSelect=byId('layout-select');
-    for (const item of templates) layoutSelect.append(new Option(item.name,item.id));
-    layoutSelect.addEventListener('change',()=>{
-      form.elements.template.value=layoutSelect.value;
-      form.elements.template.dispatchEvent(new Event('change',{bubbles:true}));
-    });
+    const {sectionStyles,galleryStyles,defaultSections}=builderTools;
+    const blockOptions=new Map();
+    for(const [key,style] of Object.entries(sectionStyles)){
+      const label=document.createElement('label');
+      label.textContent=style.label;
+      const select=document.createElement('select');
+      select.id='builder-'+key;
+      for(const [value,name] of style.options)select.append(new Option(name,value));
+      label.append(select);byId('builder-blocks').append(label);blockOptions.set(key,select);
+    }
+    const galleryStyle=byId('gallery-style');
+    for(const [key,label] of galleryStyles)galleryStyle.append(new Option(label,key));
+    const eventType=()=>form.elements.eventType.value||template().event.id;
+    const builderTemplate=()=>templates.find(item=>item.event.id===eventType())||template();
+    function syncMode() {
+      for(const el of form.querySelectorAll('[data-builder-only]'))el.hidden=state.mode!=='diy';
+      for(const el of form.querySelectorAll('[data-template-only]'))el.hidden=state.mode==='diy';
+      byId('editor-selected-label').textContent=state.mode==='diy'?'Modo de diseño':'Plantilla elegida';
+      byId('editor-design').textContent=state.mode==='diy'?'Por secciones':template().name;
+    }
     const sections=byId('section-order');
     const giftRows=byId('gift-rows');
     const galleryTools=byId('public-photo-tools');
@@ -298,7 +310,7 @@
     const emptyGift=()=>({url:'',name:'',image:'',note:''});
     const getRsvp=()=>form.querySelector('[name="publicRsvp"]:checked').value;
     function design() {
-      return {...theme(),sections:state.sections,gifts:byId('enable-gift-links').checked?giftValues().filter(x=>x.url):[],
+      return {...theme(),sections:state.sections,galleryStyle:galleryStyle.value,blocks:state.mode==='diy'?Object.fromEntries([...blockOptions].map(([key,field])=>[key,field.value])):undefined,gifts:byId('enable-gift-links').checked?giftValues().filter(x=>x.url):[],
         giftNote:byId('enable-gift-note').checked?byId('gift-note').value:'',rsvp:getRsvp(),
         phone:byId('rsvp-phone').value,companions:byId('rsvp-companions').checked};
     }
@@ -316,6 +328,7 @@
       const invitation=readFields(review);
       delete invitation.reply;
       delete invitation.publicRsvp;
+      if(state.mode==='diy')invitation.template=builderTemplate().id;
       const selected=new Map(fileStore.entries(true));
       const slides=await Promise.all(state.photoOrder.filter(slot=>selected.has(slot)).map(slot=>filePhoto(selected.get(slot))));
       const videoSlot=videoMode.value;
@@ -330,7 +343,7 @@
     async function preview() {
       const data=await payload();
       data.design.gifts=data.design.gifts.filter(item=>safeUrl(item.url));
-      if(data.design.rsvp==='whatsapp' && !/^[1-9]\\d{7,14}$/.test(data.design.phone.replace(/[ ()+-]/g,''))) data.design.rsvp='none';
+      if(data.design.rsvp==='whatsapp' && !/^[1-9]\d{7,14}$/.test(data.design.phone.replace(/[ ()+-]/g,''))) data.design.rsvp='none';
       if (data.invitation.musicLinks) {
         data.invitation.musicLinks=data.invitation.musicLinks.filter(link=>musicSource(link));
         data.invitation.musicOptions=data.invitation.musicOptions?.filter(item=>musicSource(item.url)).map(item=>({
@@ -359,13 +372,20 @@
       if(body!==undefined&&!(body instanceof FormData))headers['Content-Type']='application/json';
       if(token)headers.Authorization='Bearer '+token;
       if(key)headers['Idempotency-Key']=key;
-      const response=await fetch(apiRoot+path,{headers,method,credentials:'omit',body:body===undefined||body instanceof FormData?body:JSON.stringify(body)});
+      const response=await fetch(apiRoot+path,{headers,method,credentials:publisher===location.origin?'same-origin':'omit',body:body===undefined||body instanceof FormData?body:JSON.stringify(body)});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||'No se pudo completar la solicitud.');
       return result;
     }
 
-    const templatePrice=()=>state.prices?.catalog?.find(entry=>entry.id===template().id);
+    function templatePrice() {
+      const published=state.prices?.catalog?.find(entry=>entry.id===template().id);
+      const prices=state.prices?.eventPrices;
+      const wedding=eventType()==='boda';
+      return { base:prices?.[wedding?'wedding':'other']??published?.base,
+        guestList:state.mode!=='diy'&&published?.guestList,video:state.mode!=='diy'&&published?.video,
+        includedBefore:wedding?6:2,includedAfter:wedding?2:1 };
+    }
     function setPrice(value) { byId('build-total').textContent=value;byId('build-inline-total').textContent=value; }
     function setLines(lines) {
       byId('build-price-details').replaceChildren(...lines.map(([label,value])=>{
@@ -380,13 +400,13 @@
         ...(videoMode.value?[['Video',q.video?peso(q.video):'Incluido']]:[]),...(q.hasGuestList?[['Lista de invitados',q.guestList?peso(q.guestList):'Incluida']]:[]),
         ...(q.beforeCharge?[['Meses extra antes',peso(q.beforeCharge)]]:[]),...(q.afterCharge?[['Meses extra después',peso(q.afterCharge)]]:[])]);
       byId('purchase-dates').textContent=(result.activatesOnPayment?'Se activa al confirmarse el pago.':'Activa desde '+dates.format(q.startsAt)+'.')+' Vence el '+dates.format(q.expiresAt)+' (hora de Ciudad de México).';
-      checkoutStatus.textContent=state.prices.test?'Modo de prueba. El pago es simulado.':'';
+      checkoutStatus.textContent=state.prices.test?'Modo de prueba. El pago es simulado.':state.prices.pending?'El pedido se guarda pendiente. Todavía no se realiza ningún cobro.':'';
       pay.disabled=false;
     }
 
     function save() {
       try {
-        localStorage.setItem(draftKey,JSON.stringify({ ...design(),giftData:giftValues(),giftLinks:byId('enable-gift-links').checked,
+        localStorage.setItem(draftKey,JSON.stringify({ ...design(), builderBlocks:Object.fromEntries([...blockOptions].map(([key,field])=>[key,field.value])),giftData:giftValues(),giftLinks:byId('enable-gift-links').checked,
           giftNoteEnabled:byId('enable-gift-note').checked,preferredColors:colorFields.map(field=>field.value),entrySync:sync.checked,before:dateBefore.value,after:dateAfter.value,
           template:state.template,detailArea:byId('detail-area').value,detailWidth:byId('detail-width').value,
           detailAlt:byId('detail-alt').value,videoMode:videoMode.value,videoUrl:videoUrl.value,photoOrder:state.photoOrder }));
@@ -397,23 +417,23 @@
       const t=template();
       if(!force && state.template===t.id)return;
       state.template=t.id;
-      layoutSelect.value=t.id;
       t.colors.forEach((color,index)=>{colorFields[index].value=color;});
       main.value=t.colors[4];trim.value=t.colors[2];
       state.sections=[...new Set([...t.art[2]].map(key=>sectionOrder[key]).concat(buildSections))].map(key=>({key,visible:t.art[2].includes(Object.keys(sectionOrder).find(name=>sectionOrder[name]===key))||key==='links'}));
       selectEntry(recommendedEntry(t.art[0]));
-      dateBefore.value=t.event.id==='boda'?6:2;
-      dateAfter.value=t.event.id==='boda'?2:1;
+      dateBefore.value=eventType()==='boda'?6:2;
+      dateAfter.value=eventType()==='boda'?2:1;
       drawSections();
     }
 
     function syncFields() {
-      syncMotion();
+      syncMode();syncMotion();
       byId('gift-builder').hidden=!byId('enable-gift-links').checked;
       byId('gift-note-area').hidden=!byId('enable-gift-note').checked;
       byId('editor-video-tools').hidden=!videoMode.value;
       updateVideo();
       byId('checkout-pay').hidden=state.prices?.enabled!==true;
+      pay.textContent=state.prices?.pending?'Dejar pedido pendiente':'Continuar al pago';
       byId('rsvp-phone-row').hidden=getRsvp()!=='whatsapp';
       byId('rsvp-companions-row').hidden=getRsvp()!=='guest';
       const t=templatePrice();
@@ -438,12 +458,20 @@
         checkoutStatus.textContent='La compra en línea aún no está disponible. Puedes personalizar y guardar tu borrador.';
         return;
       }
-      byId('editor-buy-indicator').textContent=state.prices.test?'Modo de prueba':'';
+      byId('editor-buy-indicator').textContent=state.prices.test?'Modo de prueba':state.prices.pending?'Precios de referencia · pago pendiente':'';
       const t=templatePrice();
       if(!t?.base){setPrice('—');return;}
       const saving=state.mode==='diy'?Math.round(t.base*state.prices.discount/100):0;
-      setPrice(peso(t.base-saving));
-      setLines([['Precio base',peso(t.base)],...(saving?[['Ahorro por crearla tú','−'+peso(saving)]]:[]),['Fotos y colores','Incluidos']]);
+      const hasVideo=Boolean(videoMode.value&&(selectedVideo()||videoSource(videoUrl.value.trim())));
+      const guests=getRsvp()==='guest'&&state.sections.some(section=>section.key==='links'&&section.visible);
+      const extraVideo=hasVideo&&!t.video?state.prices.videoPrice||0:0;
+      const extraGuest=guests&&!t.guestList?2000:0;
+      const extraMonths=(Math.max(0,Number(dateBefore.value)-t.includedBefore)+Math.max(0,Number(dateAfter.value)-t.includedAfter))*2000;
+      setPrice(peso(t.base-saving+extraVideo+extraGuest+extraMonths));
+      setLines([['Precio base',peso(t.base)],...(saving?[['Ahorro por crearla tú','−'+peso(saving)]]:[]),
+        ['Fotos y colores','Incluidos'],...(hasVideo?[['Video',extraVideo?peso(extraVideo):'Incluido']]:[]),
+        ...(guests?[['Lista de invitados',extraGuest?peso(extraGuest):'Incluida']]:[]),
+        ...(extraMonths?[['Meses adicionales',peso(extraMonths)]]:[])]);
       if(!form.elements.date.value) {
         checkoutStatus.textContent='Elige la fecha para calcular el total y la vigencia.';
         return;
@@ -465,6 +493,8 @@
       setDefaults(true);
       let draft;
       try { draft=JSON.parse(localStorage.getItem(draftKey)); } catch {}
+      for(const [key,field] of blockOptions)field.value=draft?.builderBlocks?.[key]||defaultSections[key];
+      galleryStyle.value=draft?.galleryStyle||'slider';
       if(draft?.template===template().id) {
         (draft.preferredColors||draft.colors)?.forEach((value,index)=>{colorFields[index].value=value;});
         selectEntry(draft.entry||'none');sync.checked=draft.entrySync!==false;
@@ -523,8 +553,9 @@
       try {
         const order=await jsonApi('/pedidos/'+encodeURIComponent(id),{token:orderToken});
         byId('delivery-title').textContent=order.paid?'¡Gracias por crear tu invitación con KR!':'Estado de tu compra';
-        status.textContent={pending:'Pago pendiente. La invitación se publica después de que se confirme.',scheduled:'Tu invitación está programada.',published:'Tu invitación está activa.',expired:'La vigencia de tu invitación terminó.'}[order.state];
-        byId('delivery-dates').textContent='Activación: '+dates.format(order.activeFrom||order.quote.startsAt)+' · Vencimiento: '+dates.format(order.quote.expiresAt)+' (hora de Ciudad de México).';
+        status.textContent={pending:'Pedido guardado. El pago sigue pendiente y tu invitación se publicará cuando se confirme.',scheduled:'Tu invitación está programada.',published:'Tu invitación está activa.',expired:'La vigencia de tu invitación terminó.'}[order.state];
+        const activation=order.activatesOnPayment?'Al confirmarse el pago':dates.format(order.activeFrom||order.quote.startsAt);
+        byId('delivery-dates').textContent='Activación: '+activation+' · Vencimiento: '+dates.format(order.quote.expiresAt)+' (hora de Ciudad de México).';
         const resume=byId('delivery-resume');resume.hidden=order.state!=='pending'||!stored?.checkoutUrl;
         if(!resume.hidden)resume.href=stored.checkoutUrl;
         byId('delivery-files').hidden=!order.publicUrl;
@@ -608,6 +639,15 @@
       const videoControl=form.querySelector('[data-media-slot="video"]');
       if(videoControl) byId('editor-video-tools').prepend(videoControl);
       loadPreferences();setMode(searchParams.get('modo'));
+      form.elements.eventType.addEventListener('change',()=>{
+        dateBefore.value=eventType()==='boda'?6:2;dateAfter.value=eventType()==='boda'?2:1;
+        changed();
+      });
+      options.addEventListener('change',()=>{
+        if(selectedEntry()==='none')return;
+        if(!motionDialog.open)motionDialog.showModal();
+        playEntry();
+      });
       paletteChooser.addEventListener('change',()=>{if(paletteChooser.value!=='')palettes[Number(paletteChooser.value)][1].forEach((color,i)=>{colorFields[i].value=color;});changed();});
       byId('reset-colors').addEventListener('click',()=>{template().colors.forEach((color,i)=>{colorFields[i].value=color;});paletteChooser.value='';changed();});
       byId('add-gift').addEventListener('click',()=>{const items=giftValues();if(items.length<8){drawGifts([...items,emptyGift()]);giftRows.lastElementChild.querySelector('input').focus();changed();}});
@@ -619,7 +659,7 @@
           const token=[...crypto.getRandomValues(new Uint8Array(32))].map(byte=>byte.toString(16).padStart(2,'0')).join('');
           state.attempt={quoteId:result.quoteId,key:crypto.randomUUID(),token};
         }
-        pay.disabled=true;checkoutStatus.textContent='Preparando el pago…';
+        pay.disabled=true;checkoutStatus.textContent=state.prices.pending?'Guardando el pedido…':'Preparando el pago…';
         try {
           const attempt=state.attempt;
           let body={...data,quoteId:result.quoteId};
