@@ -2,6 +2,7 @@
   'use strict';
 
   const { categories, templates } = KREvents;
+  const entryTools = await import('./kr-entradas.mjs?v=1');
   const byId = id => document.getElementById(id);
   const form = byId('client-request');
   const status = byId('client-submit-status');
@@ -50,7 +51,7 @@
   const catalog = document.querySelectorAll('[data-catalog-view]');
   const largeScreen = matchMedia('(min-width: 64rem)');
   const previewSections = {info:'preview-welcome',location:'preview-location',reply:'preview-cover',gallery:'preview-gallery',music:'preview-links',extras:'preview-program'};
-  let activeStep = query.get('modo')==='diy'?'look':'info';
+  let activeStep = query.get('modo')==='diy'||query.get('paso')==='entrada'?'look':'info';
   let previewTimer;
   let liveFrame;
   let phoneMode;
@@ -343,7 +344,7 @@
     }).join('');
     const info = value => value ? `<p class="preview-lines">${escaped(value)}</p>` : '';
     const action = (label,value) => value ? `<span class="event-button event-secondary">${label}</span>` : '';
-    const styles = ['kr-estudio.css','kr-plantillas.css','kr-diseno-eventos.css','kr-creacion.css?v=5','kr-entradas.css']
+    const styles = ['kr-estudio.css','kr-plantillas.css','kr-diseno-eventos.css','kr-creacion.css?v=5']
       .map(name => `<link rel="stylesheet" href="${escaped(new URL(name,location.href).href)}">`).join('');
     return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Vista previa de tu invitación</title>${styles}</head>
       <body class="event-page composition-${template.art[0]} published-preview${live ? ' live-draft' : ''}" style="--event-paper:${paper};--event-ink:${ink};--event-accent:${accent};--event-soft:${soft};--event-cover:${cover}">
@@ -665,6 +666,8 @@
       return;
     }
     const values = readFields(true);
+    const entryDesign = checkout?.entryDesign();
+    if (entryDesign?.id !== 'none') values.entryDesign = entryDesign;
     if (!values.names.trim()) {
       status.textContent = 'Escribe los nombres o el título del evento.';
       showField(fields.names);
@@ -733,8 +736,8 @@
       status.textContent = 'Abre la invitación y copia el enlace desde la barra de direcciones.';
     }
   });
-  if (token) for (const name of ['look','sections']) stepButtons.find(button=>button.dataset.step===name).hidden = true;
-  checkout = KRAutoservicio.setup({form,templates,publisher,readFields,fileStore,privateMode:Boolean(token),
+  if (token) stepButtons.find(button=>button.dataset.step==='sections').hidden = true;
+  checkout = KRAutoservicio.setup({form,templates,publisher,readFields,fileStore,privateMode:Boolean(token),entryTools,draftScope:storageKey,
     template:()=>definition(fields.template.value),refreshPreview:()=>queuePreview()});
   void confirmAccess();
   fileStore.ready.then(() => queuePreview());

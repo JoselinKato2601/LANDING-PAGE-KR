@@ -44,7 +44,7 @@
 
   function report(error) { return error instanceof TypeError?'No pudimos conectar. Intenta de nuevo.':error.message; }
 
-  function setup({form,templates,publisher,readFields,fileStore,privateMode,template,refreshPreview}) {
+  function setup({form,templates,publisher,readFields,fileStore,privateMode,entryTools,draftScope,template,refreshPreview}) {
     const apiRoot=publisher+'/api/compra';
     const draftKey='kr-diseno-cliente-v1';
     const state={prices:null,quote:null,attempt:null,version:0,quoteTimer:null,template:null,photoOrder:['gallery-1','gallery-2','gallery-3','gallery-4'],sections:[],mode:'template'};
@@ -59,6 +59,7 @@
     paletteChooser.setAttribute('aria-label','Paletas coordinadas');
     paletteChooser.innerHTML='<option value="">Paletas coordinadas</option>'+palettes.map(([name],i)=>`<option value="${i}">${name}</option>`).join('');
     colors.before(paletteChooser);
+    paletteChooser.setAttribute('data-checkout-palette','');
     const layout=byId('editor-layout');
     layout.innerHTML='<label>Distribución<select id="layout-select"></select></label>';
     const layoutSelect=byId('layout-select');
@@ -77,6 +78,68 @@
     let videoObjectFile;
     const videoHashes=new WeakMap();
     const videoUrl=byId('editor-video-url');
+    const motionDialog=byId('motion-dialog');
+    const stage=byId('motion-stage');
+    const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+    const motionPrefsKey=draftScope+'-motion';
+    const options=byId('entry-options');
+    const {entryCatalog,renderEntry,recommendedEntry}=entryTools;
+    for(const item of entryCatalog) {
+      const label=document.createElement('label');
+      label.className='motion-option';
+      label.innerHTML='<input type="radio" name="entry-style" value="'+item.id+'">'+renderEntry(item.id,{thumbnail:true})
+        +'<span class="motion-option-name">'+item.name+'</span>';
+      options.append(label);
+    }
+    const entryById=id=>entryCatalog.find(item=>item.id===id);
+    function selectedEntry() { return options.querySelector(':checked')?.value || 'none'; }
+    function selectEntry(id) {
+      const field=[...options.querySelectorAll('input')].find(input=>input.value===id);
+      if(field)field.checked=true;
+    }
+    function entryDesign() {
+      const t=template();
+      return {id:selectedEntry(),colors:sync.checked?(privateMode?[t.colors[4],t.colors[2]]:[colorFields[4].value,colorFields[2].value]):[main.value,trim.value]};
+    }
+    function syncMotion() {
+      const {id,colors}=entryDesign();
+      byId('entry-selected-description').textContent=entryById(id).description;
+      byId('entry-colors').hidden=sync.checked;
+      byId('replay-entry').disabled=id==='none';
+      for(const thumb of options.querySelectorAll('.kr-motion-thumb')){
+        thumb.style.setProperty('--km-main',colors[0]);
+        thumb.style.setProperty('--km-trim',colors[1]);
+      }
+    }
+    function playEntry() {
+      const {id,colors}=entryDesign();
+      const t=template();
+      const names=form.elements.names.value.trim()||t.event.names;
+      const mark=(names.match(/\p{L}+/gu)||[]).filter(word=>word.toLowerCase()!=='y')
+        .slice(0,2).map(word=>[...word][0].toUpperCase()).join('');
+      const uploaded=fileStore.entries(false).find(([slot])=>slot==='cover')?.[1];
+      const displayImage=fileStore.urls.get('cover')||new URL(t.image,location.href).href;
+      const portrait=byId('motion-portrait');
+      portrait.src=displayImage;
+      byId('motion-event-label').textContent=t.event.label;
+      byId('motion-event-name').textContent=names;
+      byId('motion-reduced').hidden=!reduceMotion.matches;
+      stage.style.setProperty('--motion-preview-bg',colors[0]);
+      stage.querySelector('.kr-motion-play')?.remove();
+      if(reduceMotion.matches)return;
+      stage.insertAdjacentHTML('beforeend',renderEntry(id,{colors,mark,image:uploaded?'':t.image}));
+      const layer=stage.querySelector('.kr-motion-play');
+      if(layer&&uploaded&&layer.querySelector('.km-darkroom,.km-film,.km-sleeve')){
+        const print=layer.querySelector('.km-print,.km-film > div,.km-sleeve');
+        const image=document.createElement('img');image.className='km-photo';image.src=displayImage;image.alt='';
+        print?.prepend(image);
+      }
+      layer?.addEventListener('animationend',event=>{if(event.target===layer)layer.remove();});
+    }
+    byId('replay-entry').addEventListener('click',()=>{motionDialog.showModal();playEntry();});
+    motionDialog.querySelector('[data-motion-replay]').addEventListener('click',playEntry);
+    motionDialog.querySelector('[data-motion-close]').addEventListener('click',()=>motionDialog.close());
+    motionDialog.addEventListener('close',()=>stage.querySelector('.kr-motion-play')?.remove());
     const dateBefore=byId('months-before'),dateAfter=byId('months-after');
 
     function tone(value) {
@@ -97,8 +160,8 @@
       const text=readable(bg,ink),action=readable(bg,accent);
       const palette=[bg,text,action,contrast(detail,text)>=4.5?detail:bg,cover];
       byId('color-note').textContent=JSON.stringify(palette)===JSON.stringify(original)?'':'La vista usa un tono legible para el texto y los botones.';
-      return {colors:palette,entry:byId('editor-entry').value,
-        entryColors:sync.checked?[cover,action]:[main.value,trim.value],coverFit:Number(byId('cover-fit').value),coverFitX:Number(byId('cover-fit-x').value)};
+      return {colors:palette,entry:selectedEntry(),entryVersion:2,
+        entryColors:entryDesign().colors,coverFit:Number(byId('cover-fit').value),coverFitX:Number(byId('cover-fit-x').value)};
     }
 
     function rowControls(container,index,count,move,remove) {
@@ -313,14 +376,14 @@
       t.colors.forEach((color,index)=>{colorFields[index].value=color;});
       main.value=t.colors[4];trim.value=t.colors[2];
       state.sections=[...new Set([...t.art[2]].map(key=>sectionOrder[key]).concat(buildSections))].map(key=>({key,visible:t.art[2].includes(Object.keys(sectionOrder).find(name=>sectionOrder[name]===key))||key==='links'}));
-      byId('editor-entry').value=['envelope','curtain','photo'][templates.indexOf(t)%3];
+      selectEntry(recommendedEntry(t.art[0]));
       dateBefore.value=t.event.id==='boda'?6:2;
       dateAfter.value=t.event.id==='boda'?2:1;
       drawSections();
     }
 
     function syncFields() {
-      byId('entry-colors').hidden=sync.checked;
+      syncMotion();
       byId('gift-builder').hidden=!byId('enable-gift-links').checked;
       byId('gift-note-area').hidden=!byId('enable-gift-note').checked;
       byId('editor-video-tools').hidden=!videoMode.value;
@@ -378,7 +441,7 @@
       try { draft=JSON.parse(localStorage.getItem(draftKey)); } catch {}
       if(draft?.template===template().id) {
         (draft.preferredColors||draft.colors)?.forEach((value,index)=>{colorFields[index].value=value;});
-        byId('editor-entry').value=draft.entry||'none';sync.checked=draft.entrySync!==false;
+        selectEntry(draft.entry||'none');sync.checked=draft.entrySync!==false;
         if(draft.entryColors){main.value=draft.entryColors[0];trim.value=draft.entryColors[1];}
         byId('cover-fit').value=draft.coverFit??50;
         byId('cover-fit-x').value=draft.coverFitX??50;
@@ -491,6 +554,22 @@
       pay.hidden=true;
       for(const name of ['rsvp-options','public-gallery','cover-position','checkout-review'])byId(name).hidden=true;
       form.querySelectorAll('[data-private-flow]').forEach(section=>{section.hidden=false;});
+      form.querySelectorAll('[data-checkout-palette]').forEach(element=>{element.hidden=true;});
+      byId('editor-look-title').textContent='Entrada animada';
+      byId('editor-look-title').nextElementSibling.textContent='Elige cómo se abrirá la invitación.';
+      let motionDraft;
+      try { motionDraft=JSON.parse(localStorage.getItem(motionPrefsKey)); } catch {}
+      selectEntry(motionDraft?.id||'none');
+      sync.checked=motionDraft?.sync!==false;
+      main.value=motionDraft?.colors?.[0]||template().colors[4];
+      trim.value=motionDraft?.colors?.[1]||template().colors[2];
+      syncMotion();
+      form.addEventListener('input',event=>{
+        if(!event.target.matches('#entry-options input,#entry-sync,#entry-main,#entry-trim'))return;
+        syncMotion();
+        try {localStorage.setItem(motionPrefsKey,JSON.stringify({...entryDesign(),sync:sync.checked}));} catch {}
+      });
+      form.elements.template.addEventListener('change',syncMotion);
     } else {
       for(const id of ['reply','gifts','gallery','program','music','album']){
         const box=byId('feature-'+id);
@@ -529,23 +608,12 @@
           const dest=new URL(location.href);dest.searchParams.set('pedido',order.id);dest.hash='recibo';location.assign(dest.href);
         } catch(error){checkoutStatus.textContent=report(error);pay.disabled=false;}
       });
-      byId('replay-entry').addEventListener('click',()=>{
-        const style=theme();if(style.entry==='none'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-        const overlay=document.createElement('div');overlay.className='kr-entry';overlay.dataset.entry=style.entry;
-        overlay.setAttribute('aria-hidden','true');overlay.style.setProperty('--entry-main',style.entryColors[0]);overlay.style.setProperty('--entry-trim',style.entryColors[1]);
-        overlay.innerHTML='<div></div><div></div><span>KR</span>';
-        const preview=byId('editor-live');
-        const frame=preview.querySelector('iframe');
-        const target=frame?.contentDocument?.body;
-        if(target)target.prepend(overlay);else {overlay.classList.add('kr-entry-mobile');document.body.append(overlay);}
-        setTimeout(()=>overlay.remove(),1300);
-      });
+
     }
 
     if(!privateMode){void configuration();void delivery();}
-    return { changed, setMode, theme, design, drawPhotos, preview, isPublic:!privateMode };
+    return { changed, setMode, theme, design, entryDesign, drawPhotos, preview, isPublic:!privateMode };
   }
 
-  const pesa = peso;
   window.KRAutoservicio={setup};
 })();

@@ -18,9 +18,10 @@
   <script defer src="kr-qr.js"></script>
   <script defer src="kr-archivos-editor.js?v=2"></script>
   <link rel="stylesheet" href="kr-autoservicio.css?v=2">
-  <link rel="stylesheet" href="kr-entradas.css?v=1">
-  <script defer src="kr-autoservicio.js?v=4"></script>
-  <script defer src="kr-creacion.js?v=8"></script>
+  <link rel="stylesheet" href="kr-entradas-v2.css?v=1">
+  <link rel="stylesheet" href="kr-catalogo-entradas.css?v=1">
+  <script defer src="kr-autoservicio.js?v=5"></script>
+  <script defer src="kr-creacion.js?v=9"></script>
 </head>
 <body class="invitation-page">
   <a class="skip" href="#contenido">Ir al contenido</a>
@@ -158,14 +159,25 @@
             </section>
             <section class="editor-pane" id="editor-look" data-pane="look" aria-labelledby="editor-look-title" hidden>
               <header class="editor-pane-title"><h1 id="editor-look-title" tabindex="-1">Diseño y entrada</h1><p>Elige una paleta y cómo se abrirá la invitación.</p></header>
-              <div id="editor-layout"></div>
-              <div id="editor-colors"></div>
-              <button type="button" id="reset-colors" class="build-secondary">Restablecer paleta</button>
-              <p id="color-note" role="status"></p>
-              <label>Entrada animada<select id="editor-entry"><option value="envelope">Sobre con lazo</option><option value="curtain">Cortinas</option><option value="photo">Revelado fotográfico</option><option value="none">Sin animación</option></select></label>
-              <label class="editor-choice"><input type="checkbox" id="entry-sync" checked> Usar los colores de la invitación</label>
-              <div id="entry-colors" hidden><label>Color principal<input type="color" id="entry-main"></label><label>Color del detalle<input type="color" id="entry-trim"></label></div>
-              <button id="replay-entry" type="button" class="build-secondary">Repetir entrada</button>
+              <div id="editor-layout" data-checkout-palette></div>
+              <details class="motion-palette" data-checkout-palette>
+                <summary>Paleta de la invitación</summary>
+                <div class="client-extra">
+                  <div id="editor-colors"></div>
+                  <button type="button" id="reset-colors" class="build-secondary">Restablecer paleta</button>
+                  <p id="color-note" role="status"></p>
+                </div>
+              </details>
+              <fieldset class="motion-catalog">
+                <legend>Elige una entrada</legend>
+                <div class="motion-tools">
+                  <button id="replay-entry" type="button" class="build-secondary">Ver animación</button>
+                  <p id="entry-selected-description" class="editor-field-note"></p>
+                  <label class="editor-choice"><input type="checkbox" id="entry-sync" checked> Usar los colores de la invitación</label>
+                  <div id="entry-colors" hidden><label>Material principal<input type="color" id="entry-main"></label><label>Detalles de la entrada<input type="color" id="entry-trim"></label></div>
+                </div>
+                <div id="entry-options" class="motion-grid"></div>
+              </fieldset>
             </section>
             <section class="editor-pane" id="editor-cover" data-pane="cover" aria-labelledby="editor-cover-title" hidden>
               <header class="editor-pane-title"><h1 id="editor-cover-title" tabindex="-1">Portada</h1><p>Elige el diseño y cambia la foto si ya tienes una.</p></header>
@@ -298,6 +310,16 @@
       </div>
     </section>
     <noscript><p class="container">Activa JavaScript para personalizar tu invitación.</p></noscript>
+
+    <dialog class="motion-dialog" id="motion-dialog" aria-labelledby="motion-title">
+      <header><h2 id="motion-title">Vista previa de la entrada</h2><button type="button" class="build-secondary" data-motion-close>Cerrar</button></header>
+      <div id="motion-stage" class="motion-stage">
+        <img id="motion-portrait" alt="">
+        <div class="motion-stage-copy"><p id="motion-event-label"></p><h3 id="motion-event-name"></h3></div>
+      </div>
+      <footer><button type="button" class="build-secondary" data-motion-replay>Repetir entrada</button>
+      <p class="editor-field-note" id="motion-reduced" hidden>Tu dispositivo tiene activada la opción de reducir movimiento.</p></footer>
+    </dialog>
 
     <dialog class="phone-dialog" id="phone-dialog" aria-labelledby="phone-title">
       <header>
