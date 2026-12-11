@@ -170,7 +170,7 @@ html:has(.event-page) { scroll-padding-top:94px; }
 .event-panel summary.event-button::-webkit-details-marker { display:none; }
 .event-panel details > p { margin-block:9px; }
 .event-panel input[type="file"] { display:block; max-width:100%; margin:7px 0; font-size:.85rem; }
-.event-panel input::file-selector-button { min-height:43px; max-width:100%; padding:5px 7px; }
+.event-panel input::file-selector-button { min-height:44px; max-width:100%; cursor:pointer; margin-inline-end:.6rem; padding:.5rem .8rem; border:1px solid currentColor; border-radius:.35rem; background:transparent; color:inherit; font:inherit; }
 #spotify-frame { display:block; width:100%; height:352px; margin-top:12px; border:0; border-radius:7px; }
 .event-inline-link { display:inline-flex; align-items:center; min-height:44px; color:var(--event-accent); font-size:.85rem; font-weight:800; text-decoration:underline; text-underline-offset:4px; }
 .event-gifts details { margin:10px 0 0; }
