@@ -3,7 +3,7 @@
 
   const { categories, templates } = KREvents;
   const [entryTools,mediaTools,builderTools] = await Promise.all([
-    import('./kr-entradas.mjs?v=1'),import('./kr-media.mjs?v=1'),import('./kr-builder.mjs?v=1')
+    import('./kr-entradas.mjs?v=2'),import('./kr-media.mjs?v=1'),import('./kr-builder.mjs?v=1')
   ]);
   const {musicSource,musicInvitation,mediaFrameSources}=mediaTools;
   const byId = id => document.getElementById(id);

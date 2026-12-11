@@ -1,0 +1,12 @@
+
+.kr-celebration { position:fixed; inset:0; z-index:110; pointer-events:none; overflow:hidden; }
+.kr-celebration i { position:absolute; top:-22px; left:var(--x); width:9px; height:15px; background:var(--ink); opacity:0; animation:kr-celebrate 1.57s var(--delay) ease-in both; }
+.kr-celebration[data-effect="flowers"] i { font:normal 22px/1 Georgia,serif; color:var(--ink); background:none; }
+.kr-celebration[data-effect="sequins"] i { width:9px; height:9px; border-radius:50%; box-shadow:0 0 4px var(--ink); }
+@keyframes kr-celebrate { 0% { opacity:0; } 10%,68% { opacity:1; } to { opacity:0; transform:translate(var(--drift),84vh) rotate(var(--turn)); } }
+@media(prefers-reduced-motion:reduce){.kr-celebration{display:none}}
+.kr-calendar-links { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:12px; justify-content:center; }
+.kr-calendar-links a { color:inherit; min-height:38px; display:inline-flex; align-items:center; text-underline-offset:3px; }
+.kr-pass-result { margin-top:10px; }
+
+.event-form [hidden] { display:none!important; }
