@@ -747,31 +747,37 @@
     byId('guest-copy').addEventListener('click',()=>copy(byId('guest-private-link'),byId('guest-status'),'Enlace privado copiado'));
     byId('delivery-album-copy').onclick=()=>copy(byId('delivery-album-url'),byId('delivery-album-status'),'Enlace del álbum copiado');
     const qrDialog=byId('qr-print-dialog'),qrFormat=byId('qr-print-format');
-    const qrDesigns={
-      hoja:['Una hoja tamaño carta con el código al centro.'],
-      caballete:['Una tarjeta de dos caras que se sostiene como una A.','Recorta por el borde.','Dobla por el centro con la impresión hacia fuera.','Abre las dos caras y apóyalas sobre la mesa.'],
-      prisma:['Un centro de mesa con base plana y dos caras con QR.','Recorta y marca los tres dobleces.','Forma el triángulo con la impresión hacia fuera.','Fija la pestaña por dentro y apoya el prisma sobre su base.'],
-      acordeon:['Cuatro paneles que se sostienen de pie en zigzag.','Recorta el borde.','Dobla hacia atrás, hacia ti y otra vez hacia atrás.','Abre los paneles formando una W con el QR hacia los invitados.']
-    };
-    let qrTarget='invitacion';
+    const foldToggle=byId('qr-fold-toggle');
+    let qrTarget='invitacion',qrFlat=false;
+    let paperModule;
     const qrCode=()=>byId(qrTarget==='album'?'delivery-album-qr':'delivery-qr');
-    function qrPreview() {
-      const [description,...steps]=qrDesigns[qrFormat.value];
-      byId('qr-paper-preview').dataset.format=qrFormat.value;
-      byId('qr-paper-preview').querySelector('img').src=qrCode().src;
-      byId('qr-preview-label').textContent=qrTarget==='album'?'Álbum privado':'Invitación';
-      byId('qr-print-description').textContent=description;
-      byId('qr-print-steps').replaceChildren(...steps.map(step=>{
+    async function qrPreview() {
+      const format=qrFormat.value;
+      const preview=paperModule??=import('./kr-origami-view.mjs');
+      const {paperFigures,drawPaperPreview}=await preview;
+      if(format!==qrFormat.value)return;
+      const model=paperFigures[format];
+      const label=qrTarget==='album'?'Álbum privado':'Invitación';
+      const canvas=byId('qr-paper-canvas');
+      byId('qr-print-description').textContent=model?.description||'Una hoja tamaño carta con el código al centro.';
+      byId('qr-print-steps').replaceChildren(...(model?.steps||[]).map(step=>{
         const item=document.createElement('li');item.textContent=step;return item;
       }));
+      foldToggle.hidden=!model;
+      foldToggle.textContent=qrFlat?'Ver figura armada':'Ver plano de corte y dobleces';
+      foldToggle.setAttribute('aria-pressed',String(qrFlat));
+      canvas.setAttribute('aria-label',model?model.name+(qrFlat?' con líneas de corte y doblez':' armada con QR'):'Hoja con QR');
+      await drawPaperPreview(canvas,format,qrCode().src,label,!qrFlat);
     }
+    const updateQrPreview=()=>void qrPreview().catch(()=>{byId('qr-print-status').textContent='La vista previa no se pudo cargar. Puedes descargar el PDF.';});
     for(const button of document.querySelectorAll('[data-qr-open]'))button.onclick=()=>{
-      qrTarget=button.dataset.qrOpen;qrFormat.value='hoja';
+      qrTarget=button.dataset.qrOpen;qrFormat.value='hoja';qrFlat=false;
       byId('qr-print-title').textContent=qrTarget==='album'?'Imprimir el QR del álbum':'Imprimir el QR de la invitación';
       byId('qr-print-status').textContent='';
-      qrPreview();qrDialog.showModal();
+      qrDialog.showModal();updateQrPreview();
     };
-    qrFormat.onchange=qrPreview;
+    qrFormat.onchange=()=>{qrFlat=false;updateQrPreview();};
+    foldToggle.onclick=()=>{qrFlat=!qrFlat;updateQrPreview();};
     byId('qr-print-close').onclick=()=>qrDialog.close();
     byId('qr-print-download').onclick=async event=>{
       const button=event.currentTarget,status=byId('qr-print-status'),format=qrFormat.value;
