@@ -75,6 +75,8 @@
 .qr-print-header { display:flex; justify-content:space-between; align-items:baseline; gap:.85rem; margin-bottom:1.2rem; }
 .qr-print-header h2 { font-family:Georgia,serif; font-size:clamp(1.5rem,4vw,2.25rem); line-height:1.15; }
 .qr-print-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.86fr); gap:1.25rem; align-items:start; }
+.qr-print-layout select { appearance:none; display:block; width:100%; min-height:46px; padding:.58rem 2.2rem .58rem .75rem; border:1px solid #c7aaae; border-radius:.45rem; color:inherit; font:inherit; background:linear-gradient(45deg,transparent 49%,#734453 50%) right 1rem center/5px 5px no-repeat,linear-gradient(135deg,#734453 50%,transparent 51%) right .7rem center/5px 5px no-repeat,#fff; }
+.qr-print-layout select:focus-visible { outline:2px solid #85455d; outline-offset:2px; }
 .qr-print-layout ol { padding-inline-start:1.5rem; font-size:.9rem; }
 .qr-print-figure { margin:0; color:#644952; font-size:.83rem; text-align:center; }
 .qr-paper-preview { display:grid; place-items:center; isolation:isolate; position:relative; height:210px; padding:.8rem; border-radius:.5rem; background:linear-gradient(150deg,#e9dce1,#faeeea); perspective:420px; overflow:hidden; }
@@ -91,3 +93,6 @@
 .qr-paper-preview[data-format="acordeon"] .qr-paper-fold { width:120px; height:143px; right:9%; background:linear-gradient(90deg,#ccb1c0 34%,#fef4ef 34% 69%,#ddc7ce 69%); clip-path:polygon(0 10%,34% 0,69% 10%,100% 0,100% 90%,69% 100%,34% 90%,0 100%); }
 .qr-print-figure figcaption { margin-top:.35rem; }
 @media(max-width:34rem){ .qr-print-layout { grid-template-columns:1fr;gap:.7rem; } }
+@media(max-width:42rem){
+  .guest-table th:first-child,.guest-table td:first-child { position:sticky; left:0; z-index:1; background:#faf5f0; box-shadow:1px 0 #e7dad2; }
+}
