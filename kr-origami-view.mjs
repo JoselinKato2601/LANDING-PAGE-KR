@@ -1,11 +1,17 @@
 import {paperFigures,tilt} from './kr-origami.mjs';
 
 export {paperFigures};
+const pending=new WeakMap();
 
 export async function drawPaperPreview(canvas,kind,source,label,assembled=true) {
+  const request=Symbol();
+  pending.set(canvas,request);
   const ticket=new Image();
   ticket.src=source;
   await ticket.decode();
+  if(pending.get(canvas)!==request)return;
+  canvas.dataset.view=assembled?'assembled':'flat';
+  canvas.dataset.figure=kind;
   const ctx=canvas.getContext('2d');
   const model=paperFigures[kind];
   const w=canvas.width,h=canvas.height,scale=Math.min(w/500,h/330);
