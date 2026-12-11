@@ -11,7 +11,7 @@ const canvas=byId('paper-canvas');
 let choice='mariposa',assembled=true;
 
 async function render(){
-  const figure=paperFigures[choice], album=target.value==='album', view=assembled?'armada':'con líneas de corte y doblez';
+  const figure=paperFigures[choice], album=target.value==='album', view=assembled?'Figura armada':'Plano de corte y dobleces';
   const link=base+(album?'/album':'');
   const label=album?'Álbum privado':'Invitación';
   for(const button of figures)button.setAttribute('aria-pressed',String(button.dataset.figure===choice));
@@ -23,7 +23,7 @@ async function render(){
   byId('paper-steps').replaceChildren(...[...figure.steps,...baseSteps].map(value=>{
     const item=document.createElement('li');item.textContent=value;return item;
   }));
-  canvas.setAttribute('aria-label',figure.name+' de papel, '+view+' con un código QR para '+label.toLocaleLowerCase('es-MX'));
+  canvas.setAttribute('aria-label',view+' de '+figure.name.toLocaleLowerCase('es-MX')+' con un código QR para '+label.toLocaleLowerCase('es-MX'));
   await drawPaperPreview(canvas,choice,KRQR.encode(link),label,assembled);
 }
 for(const button of figures)button.onclick=()=>{choice=button.dataset.figure;void render();};
