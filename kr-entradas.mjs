@@ -33,7 +33,11 @@ const safeImage = value => typeof value === 'string' && (
 export function parseEntry(value) {
   if (value == null || typeof value !== 'object' || !entryCatalog.some(item => item.id === value.id) ||
       !Array.isArray(value.colors) || value.colors.length !== 2 || !value.colors.every(validColor)) return null;
-  return { id:value.id, colors:value.colors };
+  const mark=value.mark==null?'':value.mark;
+  const portrait=value.portrait==null?'':value.portrait;
+  if (typeof mark!=='string'||mark.length>55||typeof portrait!=='string'||portrait.length>105000||
+      (portrait&&!/^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(portrait))) return null;
+  return { id:value.id, colors:value.colors, ...(mark.trim()?{mark:mark.trim()}:{}), ...(portrait?{portrait}:{}) };
 }
 
 const art = {
@@ -51,12 +55,13 @@ const art = {
   none:({letter})=>'<div class="km-direct">'+letter+'</div>'
 };
 
-export function renderEntry(id, { colors = [], mark = 'KR', image = '', thumbnail = false } = {}) {
+export function renderEntry(id, { colors = [], mark = 'KR', image = '', portrait = '', thumbnail = false } = {}) {
   if (!Object.hasOwn(art,id) || (id === 'none' && !thumbnail)) return '';
   const [main,trim] = [validColor(colors[0])?colors[0]:'#482d3f',validColor(colors[1])?colors[1]:'#d5ab88'];
   const source = !thumbnail && safeImage(image);
   const content = art[id]({
-    letter:'<span class="km-mark">'+escape(mark || 'KR')+'</span>',
+    letter:'<span class="km-mark'+(portrait?' km-mark-picture':mark.length>4?' km-mark-caption':'')+'">'+
+      (!thumbnail&&portrait&&safeImage(portrait)?'<img src="'+escape(portrait)+'" alt="">':escape(mark||'KR'))+'</span>',
     image:source ? '<img class="km-photo" src="'+escape(source)+'" alt="" decoding="async">' : ''
   });
   return '<div class="kr-motion'+(thumbnail?' kr-motion-thumb':' kr-motion-play')+'" data-kr-motion="'+id+

@@ -18,11 +18,13 @@
   <script defer src="kr-qr.js"></script>
   <script defer src="kr-archivos-editor.js?v=2"></script>
   <link rel="stylesheet" href="kr-autoservicio.css?v=2">
-  <link rel="stylesheet" href="kr-entradas-v2.css?v=1">
+  <link rel="stylesheet" href="kr-entradas-v2.css?v=2">
   <link rel="stylesheet" href="kr-media.css?v=1">
+  <link rel="stylesheet" href="kr-celebrar.css">
+  <script defer src="kr-celebrar.js"></script>
   <link rel="stylesheet" href="kr-catalogo-entradas.css?v=1">
-  <script defer src="kr-autoservicio.js?v=8"></script>
-  <script defer src="kr-creacion.js?v=11"></script>
+  <script defer src="kr-autoservicio.js?v=9"></script>
+  <script defer src="kr-creacion.js?v=12"></script>
 </head>
 <body class="invitation-page">
   <a class="skip" href="#contenido">Ir al contenido</a>
@@ -94,7 +96,14 @@
         <p id="guest-status" role="status"></p>
         <p id="guest-totals"></p>
         <label>Buscar por nombre<input id="guest-search" type="search"></label>
-        <div class="guest-table"><table><thead><tr><th scope="col">Nombre</th><th scope="col">Respuesta</th><th scope="col">Personas</th></tr></thead><tbody id="guest-rows"></tbody></table></div>
+        <div class="guest-table"><table><thead><tr><th scope="col">Nombre</th><th scope="col">Respuesta</th><th scope="col">Personas</th><th scope="col">Acompañantes elegidos / máximo</th><th scope="col">Acciones</th></tr></thead><tbody id="guest-rows"></tbody></table></div>
+        <button id="guest-add" type="button" class="build-secondary" hidden>Añadir a la lista</button>
+        <form id="guest-edit" hidden>
+          <h3>Editar una persona</h3><label>Nombre completo<input id="guest-edit-name" maxlength="90" required></label>
+          <label>Máximo de acompañantes<input id="guest-edit-max" type="number" min="0" max="9" step="1" required></label>
+          <div class="delivery-actions"><button type="submit" class="button invite-button">Guardar cambios</button>
+          <button type="button" class="build-secondary" id="guest-cancel">Cancelar</button></div>
+        </form>
         <div class="delivery-actions">
           <button type="button" data-export="invitados.xlsx" class="build-secondary">Descargar Excel</button>
           <button type="button" data-export="invitados.pdf" class="build-secondary">Descargar PDF</button>
@@ -183,6 +192,16 @@
                   <div id="entry-colors" hidden><label>Material principal<input type="color" id="entry-main"></label><label>Detalles de la entrada<input type="color" id="entry-trim"></label></div>
                 </div>
                 <div id="entry-options" class="motion-grid"></div>
+                <label>Qué aparece en la animación<select id="entry-mark-kind">
+                  <option value="initials">Iniciales</option><option value="text">Un texto breve</option><option value="photo">Una foto</option>
+                </select></label>
+                <label id="entry-mark-text-row" hidden>Texto de la entrada<input id="entry-mark-text" maxlength="55" placeholder="Ej. Acompáñanos a celebrar"></label>
+                <div id="entry-mark-photo-row" hidden>
+                  <label>Foto de la entrada<input id="entry-mark-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+                  <img id="entry-mark-preview" width="80" height="80" alt="Foto de la entrada" hidden>
+                  <button id="entry-mark-remove" type="button" class="build-link" hidden>Quitar foto</button>
+                  <p id="entry-mark-status" role="status"></p>
+                </div>
               </fieldset>
             </section>
             <section class="editor-pane" id="editor-cover" data-pane="cover" aria-labelledby="editor-cover-title" hidden>
@@ -239,7 +258,24 @@
                   <p>Tus invitados responden desde la invitación. En tu lista privada verás quién viene y cuántas personas asistirán. Puedes guardarla en Excel o PDF.</p>
                 </fieldset>
                 <label id="rsvp-phone-row" hidden>WhatsApp con código de país<input type="tel" id="rsvp-phone" placeholder="+52..." maxlength="22"></label>
-                <label class="editor-choice" id="rsvp-companions-row" hidden><input type="checkbox" id="rsvp-companions"> Permitir acompañantes</label>
+                <div id="rsvp-guest-settings" hidden>
+                  <label>Cómo se forma la lista<select id="rsvp-list-mode">
+                    <option value="open">Se agregan cuando responden</option>
+                    <option value="roster">Yo preparo la lista de antemano</option>
+                  </select></label>
+                  <label>Máximo de acompañantes por invitado<input id="rsvp-max" type="number" min="0" max="9" step="1" value="0"></label>
+                  <p class="editor-field-note">Pon 0 para pases individuales. En la lista previa puedes asignar un límite más bajo a cada persona.</p>
+                  <div id="rsvp-roster" hidden>
+                    <h2>Personas invitadas</h2><p>Añade sus nombres. Desde tu lista privada podrás copiar el código que cada quien usará para confirmar.</p>
+                    <div id="rsvp-roster-rows"></div><button type="button" class="build-secondary" id="rsvp-add">Añadir persona</button>
+                  </div>
+                  <label>Qué aparece al confirmar<select id="rsvp-effect">
+                    <option value="confetti">Confeti de colores</option><option value="color">Confeti de un solo color</option>
+                    <option value="flowers">Flores</option><option value="sequins">Lentejuelas</option><option value="none">Solo el mensaje</option>
+                  </select></label>
+                  <label id="rsvp-color-row" hidden>Color del confeti<input id="rsvp-color" type="color" value="#a84c69"></label>
+                  <button type="button" class="build-secondary" id="rsvp-preview-effect">Probar celebración</button>
+                </div>
               </div>
             </section>
             <section class="editor-pane" id="editor-gallery" data-pane="gallery" aria-labelledby="editor-gallery-title" hidden>
