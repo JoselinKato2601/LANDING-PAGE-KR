@@ -343,7 +343,7 @@
     async function preview() {
       const data=await payload();
       data.design.gifts=data.design.gifts.filter(item=>safeUrl(item.url));
-      if(data.design.rsvp==='whatsapp' && !/^[1-9]\\d{7,14}$/.test(data.design.phone.replace(/[ ()+-]/g,''))) data.design.rsvp='none';
+      if(data.design.rsvp==='whatsapp' && !/^[1-9]\d{7,14}$/.test(data.design.phone.replace(/[ ()+-]/g,''))) data.design.rsvp='none';
       if (data.invitation.musicLinks) {
         data.invitation.musicLinks=data.invitation.musicLinks.filter(link=>musicSource(link));
         data.invitation.musicOptions=data.invitation.musicOptions?.filter(item=>musicSource(item.url)).map(item=>({
@@ -554,7 +554,8 @@
         const order=await jsonApi('/pedidos/'+encodeURIComponent(id),{token:orderToken});
         byId('delivery-title').textContent=order.paid?'¡Gracias por crear tu invitación con KR!':'Estado de tu compra';
         status.textContent={pending:'Pedido guardado. El pago sigue pendiente y tu invitación se publicará cuando se confirme.',scheduled:'Tu invitación está programada.',published:'Tu invitación está activa.',expired:'La vigencia de tu invitación terminó.'}[order.state];
-        byId('delivery-dates').textContent='Activación: '+dates.format(order.activeFrom||order.quote.startsAt)+' · Vencimiento: '+dates.format(order.quote.expiresAt)+' (hora de Ciudad de México).';
+        const activation=order.activatesOnPayment?'Al confirmarse el pago':dates.format(order.activeFrom||order.quote.startsAt);
+        byId('delivery-dates').textContent='Activación: '+activation+' · Vencimiento: '+dates.format(order.quote.expiresAt)+' (hora de Ciudad de México).';
         const resume=byId('delivery-resume');resume.hidden=order.state!=='pending'||!stored?.checkoutUrl;
         if(!resume.hidden)resume.href=stored.checkoutUrl;
         byId('delivery-files').hidden=!order.publicUrl;
