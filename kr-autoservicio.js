@@ -346,6 +346,8 @@
     const getRsvp=()=>form.querySelector('[name="publicRsvp"]:checked').value;
     const guests=byId('rsvp-list-mode');
     const maximum=byId('rsvp-max');
+    const children=byId('rsvp-children');
+    const sharedAlbum=byId('shared-album');
     const effect=byId('rsvp-effect');
     const effectColor=byId('rsvp-color');
     const rosterBox=byId('rsvp-roster-rows');
@@ -368,7 +370,7 @@
     function design() {
       return {...theme(),sections:state.sections,galleryStyle:galleryStyle.value,blocks:state.mode==='diy'?Object.fromEntries([...blockOptions].map(([key,field])=>[key,field.value])):undefined,gifts:byId('enable-gift-links').checked?giftValues().filter(x=>x.url):[],
         giftNote:byId('enable-gift-note').checked?byId('gift-note').value:'',rsvp:getRsvp(),
-        phone:byId('rsvp-phone').value,guestMode:guests.value,maxCompanions:Number(maximum.value),confirmEffect:effect.value,confirmColor:effectColor.value,roster:guests.value==='roster'?roster():[]};
+        phone:byId('rsvp-phone').value,guestMode:guests.value,maxCompanions:Number(maximum.value),childrenAllowed:children.value==='allowed',sharedAlbum:sharedAlbum.checked,confirmEffect:effect.value,confirmColor:effectColor.value,roster:guests.value==='roster'?roster():[]};
     }
 
     const selectedVideo=()=>new Map(fileStore.entries(true)).get('video');
@@ -439,7 +441,7 @@
       const published=state.prices?.catalog?.find(entry=>entry.id===template().id);
       const prices=state.prices?.eventPrices;
       const wedding=eventType()==='boda';
-      return { base:prices?.[wedding?'wedding':'other']??published?.base,
+      return { base:prices ? prices[wedding?'wedding':'other']+(state.mode==='diy'?0:published?.bundle||0) : published?.base,
         guestList:state.mode!=='diy'&&published?.guestList,video:state.mode!=='diy'&&published?.video,
         includedBefore:wedding?6:2,includedAfter:wedding?2:1 };
     }
@@ -455,7 +457,7 @@
       setPrice(peso(q.total));
       setLines([['Precio base',peso(q.base)],...(q.saving?[['Ahorro por crearla tú','−'+peso(q.saving)]]:[]),['Fotos y colores','Incluidos'],
         ...(videoMode.value?[['Video',q.video?peso(q.video):'Incluido']]:[]),...(q.hasGuestList?[['Lista de invitados',q.guestList?peso(q.guestList):'Incluida']]:[]),
-        ...(q.beforeCharge?[['Meses extra antes',peso(q.beforeCharge)]]:[]),...(q.afterCharge?[['Meses extra después',peso(q.afterCharge)]]:[])]);
+        ...(q.sharedAlbum?[['Álbum compartido',peso(q.sharedAlbum)]]:[]),...(q.beforeCharge?[['Meses extra antes',peso(q.beforeCharge)]]:[]),...(q.afterCharge?[['Meses extra después',peso(q.afterCharge)]]:[])]);
       byId('purchase-dates').textContent=(result.activatesOnPayment?'Se activa al confirmarse el pago.':'Activa desde '+dates.format(q.startsAt)+'.')+' Vence el '+dates.format(q.expiresAt)+' (hora de Ciudad de México).';
       checkoutStatus.textContent=state.prices.test?'Modo de prueba. El pago es simulado.':state.prices.pending?'El pedido se guarda pendiente. Todavía no se realiza ningún cobro.':'';
       pay.disabled=false;
@@ -493,6 +495,10 @@
       pay.textContent=state.prices?.pending?'Dejar pedido pendiente':'Continuar al pago';
       byId('rsvp-phone-row').hidden=getRsvp()!=='whatsapp';
       byId('rsvp-guest-settings').hidden=getRsvp()!=='guest';
+      byId('rsvp-capacity').hidden=getRsvp()==='none';
+      const cap=Number(maximum.value)||0;
+      byId('rsvp-capacity-summary').textContent=cap?`Hasta ${cap+1} personas por grupo: el titular y ${cap} acompañantes.`:'Pase individual, sin acompañantes.';
+      byId('shared-album-price').textContent=state.prices?.albumPrice?'· +'+peso(state.prices.albumPrice):'';
       byId('rsvp-roster').hidden=guests.value!=='roster';
       byId('rsvp-color-row').hidden=effect.value!=='color';
       byId('rsvp-preview-effect').disabled=effect.value==='none';
@@ -527,12 +533,13 @@
       const guests=getRsvp()==='guest'&&state.sections.some(section=>section.key==='links'&&section.visible);
       const extraVideo=hasVideo&&!t.video?state.prices.videoPrice||0:0;
       const extraGuest=guests&&!t.guestList?2000:0;
+      const extraAlbum=sharedAlbum.checked?state.prices.albumPrice||0:0;
       const extraMonths=(Math.max(0,Number(dateBefore.value)-t.includedBefore)+Math.max(0,Number(dateAfter.value)-t.includedAfter))*2000;
-      setPrice(peso(t.base-saving+extraVideo+extraGuest+extraMonths));
+      setPrice(peso(t.base-saving+extraVideo+extraGuest+extraAlbum+extraMonths));
       setLines([['Precio base',peso(t.base)],...(saving?[['Ahorro por crearla tú','−'+peso(saving)]]:[]),
         ['Fotos y colores','Incluidos'],...(hasVideo?[['Video',extraVideo?peso(extraVideo):'Incluido']]:[]),
         ...(guests?[['Lista de invitados',extraGuest?peso(extraGuest):'Incluida']]:[]),
-        ...(extraMonths?[['Meses adicionales',peso(extraMonths)]]:[])]);
+        ...(extraAlbum?[['Álbum compartido',peso(extraAlbum)]]:[]),...(extraMonths?[['Meses adicionales',peso(extraMonths)]]:[])]);
       if(!form.elements.date.value) {
         checkoutStatus.textContent='Elige la fecha para calcular el total y la vigencia.';
         return;
@@ -557,6 +564,7 @@
       for(const [key,field] of blockOptions)field.value=draft?.builderBlocks?.[key]||defaultSections[key];
       galleryStyle.value=draft?.galleryStyle||'slider';
       markKind.value=draft?.markKind||'initials';markText.value=draft?.markText||'';entryPortrait=draft?.entryPortrait||'';
+      children.value=draft?.childrenAllowed?'allowed':'adults';sharedAlbum.checked=!!draft?.sharedAlbum;
       guests.value=draft?.guestMode||'open';maximum.value=draft?.maxCompanions??(draft?.companions?9:0);
       effect.value=draft?.confirmEffect||'confetti';effectColor.value=draft?.confirmColor||'#a84c69';
       for(const entry of draft?.rosterDraft?.length?draft.rosterDraft:[undefined])addPerson(entry);
@@ -611,8 +619,9 @@
     async function refreshGuests() {
       const list=await jsonApi('/pedidos/'+id+'/invitados',{token:orderToken});
       guestRows=list.rows;guestMode=list.mode;guestMax=list.max;
+      nameDelivery(list.name);
       const responses=guestRows.filter(row=>row.answered_at!=null).length;
-      byId('guest-totals').textContent=`${responses} respuestas · ${list.attending} confirmaciones · ${list.people} personas`;
+      byId('guest-totals').textContent=`${responses} respuestas · ${list.attending} confirmaciones · Personas: ${list.people} · Adultos: ${list.adults} · Niños: ${list.children}`;
       byId('guest-add').hidden=guestMode!=='roster';
       guestFilter();
     }
@@ -631,9 +640,13 @@
       byId('guest-rows').replaceChildren(...guestRows.filter(row=>row.name.toLocaleLowerCase('es-MX').includes(term)).map(row=>{
         const tr=document.createElement('tr');
         const response=row.attending==null?'Pendiente':row.attending?'Sí asistirá':'No asistirá';
-        const companion=row.companions_max==null?'—':(row.attending?row.party-1:0)+' / '+row.companions_max;
-        for(const value of [row.name,response,row.party,companion]){
-          const cell=document.createElement('td');cell.textContent=value;tr.append(cell);
+        const companion=row.companions_max==null?'—':(row.attending?row.party-1:0)+' de '+row.companions_max;
+        const total=row.companions_max==null?row.party:row.party+' de '+(row.companions_max+1);
+        const children=row.children||0;
+        const fields=[['Nombre',row.name],['Respuesta',response],['Total con titular',total],
+          ['Acompañantes',companion],['Adultos',row.party-children],['Niños',children]];
+        for(const [label,value] of fields){
+          const cell=document.createElement('td');cell.dataset.label=label;cell.textContent=value;tr.append(cell);
         }
         const actions=document.createElement('td');tr.append(actions);
         function action(name,fn){
@@ -665,6 +678,12 @@
       event.preventDefault();
       void saveGuestEdit({action:'save',id:editId,name:byId('guest-edit-name').value,max:byId('guest-edit-max').valueAsNumber});
     });
+    function nameDelivery(name) {
+      const title=byId('delivery-event-name');
+      title.hidden=!name;
+      title.textContent=name||'';
+      if(name)document.title=name+' · KR Invitaciones';
+    }
     async function delivery() {
       if(!id)return;
       const receipt=byId('recibo');
@@ -674,6 +693,7 @@
       status.textContent='Consultando el estado…';
       try {
         const order=await jsonApi('/pedidos/'+encodeURIComponent(id),{token:orderToken});
+        nameDelivery(order.name);
         byId('delivery-title').textContent=order.paid?'¡Gracias por crear tu invitación con KR!':'Estado de tu compra';
         status.textContent={pending:'Pedido guardado. El pago sigue pendiente y tu invitación se publicará cuando se confirme.',scheduled:'Tu invitación está programada.',published:'Tu invitación está activa.',expired:'La vigencia de tu invitación terminó.'}[order.state];
         const activation=order.activatesOnPayment?'Al confirmarse el pago':dates.format(order.activeFrom||order.quote.startsAt);
