@@ -39,6 +39,17 @@
   document.getElementById('template-quote').href = quoteUrl;
   document.getElementById('template-compare').href = compareUrl;
   document.querySelector('.event-back').href = catalogUrl;
+  const price=document.getElementById('demo-price');
+  const publisher=location.pathname.startsWith('/pruebas/')?location.origin:'https://kr-invitaciones.kr-publicador-invitaciones.workers.dev';
+  if(query.get('vista')!=='telefono') {
+    void fetch(publisher+'/api/compra/config').then(response=>response.json()).then(config=>{
+      const item=config.catalog?.find(entry=>entry.id===template.id);
+      if(!item?.base)return;
+      const money=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0});
+      price.textContent='Desde '+money.format(item.base)+' MXN'+(config.test?' · Prueba':config.pending?' · Referencia':'');
+      price.hidden=false;
+    }).catch(()=>{});
+  }
 
   const emblems = {
     arch:'M4 20c7-2 11-7 15-15M11 16c-1-3-1-6 2-8 2 3 1 5-2 8ZM14 13c2-4 5-4 8-3-1 3-4 4-8 3ZM5 20c-2-3-1-6 2-8 2 3 1 5-2 8Z',

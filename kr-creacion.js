@@ -2,8 +2,8 @@
   'use strict';
 
   const { categories, templates } = KREvents;
-  const [entryTools,mediaTools] = await Promise.all([
-    import('./kr-entradas.mjs?v=1'),import('./kr-media.mjs?v=1')
+  const [entryTools,mediaTools,builderTools] = await Promise.all([
+    import('./kr-entradas.mjs?v=1'),import('./kr-media.mjs?v=1'),import('./kr-builder.mjs?v=1')
   ]);
   const {musicSource,musicInvitation,mediaFrameSources}=mediaTools;
   const byId = id => document.getElementById(id);
@@ -21,7 +21,7 @@
   const local = ['127.0.0.1','localhost'].includes(location.hostname);
   const port = query.get('publicador');
   const localPort = /^[1-9]\d{0,4}$/.test(port || '') && Number(port) <= 65535 ? port : '8787';
-  const publisher = local ? 'http://127.0.0.1:' + localPort : 'https://kr-invitaciones.kr-publicador-invitaciones.workers.dev';
+  const publisher = location.pathname.startsWith('/pruebas/') ? location.origin : local ? 'http://127.0.0.1:' + localPort : 'https://kr-invitaciones.kr-publicador-invitaciones.workers.dev';
   window.KRPublisherOrigin = publisher;
   const base = 149;
   const publicDraft = 'kr-invitacion-draft-v3';
@@ -67,6 +67,7 @@
   let previewVersion = 0;
 
   for (const category of categories) {
+    fields.eventType.append(new Option(templates.find(item=>item.event.id===category.id).event.label,category.id));
     const group = document.createElement('optgroup');
     group.label = category.plural;
     for (const template of templates.filter(item => item.event.id === category.id)) group.append(new Option(template.name,template.id));
@@ -318,6 +319,9 @@
     syncList(list);
   }
   if (definition(query.get('plantilla'))) fields.template.value = query.get('plantilla');
+  if (!saved?.fields?.eventType || (query.has('plantilla') && saved?.fields?.template!==fields.template.value)) {
+    fields.eventType.value=definition(fields.template.value).event.id;
+  }
   updateEstimate();
   refreshMap();
 
@@ -469,9 +473,25 @@
     doc.scrollingElement.scrollTop = target ? target.offsetTop : scroll;
   }
 
+  const previewDocuments=new WeakSet();
   function bindPreviewVideo({currentTarget:frame}) {
     const doc=frame.contentDocument;
     if (!doc||doc.URL!=='about:srcdoc') return;
+    if(!previewDocuments.has(doc)) {
+      previewDocuments.add(doc);
+      doc.addEventListener('submit',event=>event.preventDefault());
+      doc.addEventListener('click',event=>{
+        const anchor=event.target.closest?.('a[href^="#"]');
+        if(anchor) {
+          event.preventDefault();
+          const target=doc.getElementById(anchor.getAttribute('href').slice(1));
+          target?.scrollIntoView({behavior:'smooth',block:'start'});
+        }
+        const step=event.target.closest?.('[data-carousel-step]');
+        const track=step&&doc.getElementById('event-carousel');
+        if(track)track.scrollBy({left:track.clientWidth*Number(step.dataset.carouselStep),behavior:'smooth'});
+      });
+    }
     const button=doc.getElementById('toggle-cover');
     const video=doc.getElementById('hero-video');
     if (!button||!video) return;
@@ -539,12 +559,12 @@
   }
 
   function openEditor(template, mode) {
-    if (template) fields.template.value = template.id;
+    if (template) { fields.template.value=template.id; fields.eventType.value=template.event.id; }
     const url = new URL(location.href);
     url.searchParams.set('plantilla',fields.template.value);
     url.searchParams.delete('vista');
     url.searchParams.delete('pedido');
-    if (mode === 'diy') url.searchParams.set('modo','diy');
+    if (mode === 'diy') { url.searchParams.set('modo','diy'); url.searchParams.delete('plantilla'); }
     else if (mode) url.searchParams.delete('modo');
     if (mode) checkout?.setMode(mode);
     if (!token) url.hash = editor.id;
@@ -803,7 +823,7 @@
     }
   });
   if (token) stepButtons.find(button=>button.dataset.step==='sections').hidden = true;
-  checkout = KRAutoservicio.setup({form,templates,publisher,readFields,fileStore,privateMode:Boolean(token),entryTools,draftScope:storageKey,mediaTools,
+  checkout = KRAutoservicio.setup({form,templates,publisher,readFields,fileStore,privateMode:Boolean(token),entryTools,draftScope:storageKey,mediaTools,builderTools,
     template:()=>definition(fields.template.value),refreshPreview:()=>queuePreview()});
   void confirmAccess();
   fileStore.ready.then(() => queuePreview());

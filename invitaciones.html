@@ -21,8 +21,8 @@
   <link rel="stylesheet" href="kr-entradas-v2.css?v=1">
   <link rel="stylesheet" href="kr-media.css?v=1">
   <link rel="stylesheet" href="kr-catalogo-entradas.css?v=1">
-  <script defer src="kr-autoservicio.js?v=6"></script>
-  <script defer src="kr-creacion.js?v=10"></script>
+  <script defer src="kr-autoservicio.js?v=7"></script>
+  <script defer src="kr-creacion.js?v=11"></script>
 </head>
 <body class="invitation-page">
   <a class="skip" href="#contenido">Ir al contenido</a>
@@ -129,16 +129,16 @@
           <nav class="editor-steps" aria-label="Secciones del editor" id="editor-steps">
             <button type="button" data-step="info" aria-controls="editor-info" aria-current="step"><span>Información</span><small>Datos básicos</small></button>
             <button type="button" data-step="look" aria-controls="editor-look"><span>Diseño y entrada</span><small>Colores y movimiento</small></button>
-            <button type="button" data-step="cover" aria-controls="editor-cover"><span>Portada</span><small>Plantilla y foto</small></button>
+            <button type="button" data-step="cover" aria-controls="editor-cover"><span>Portada</span><small>La primera foto que se ve</small></button>
             <button type="button" data-step="location" aria-controls="editor-location"><span>Ubicación</span><small>Lugar y mapa</small></button>
             <button type="button" data-step="reply" aria-controls="editor-reply"><span>Confirmación</span><small>Opcional</small></button>
-            <button type="button" data-step="gallery" aria-controls="editor-gallery"><span>Galería</span><small>Opcional</small></button>
+            <button type="button" data-step="gallery" aria-controls="editor-gallery"><span>Fotos y video</span><small>Recuerdos para compartir</small></button>
             <button type="button" data-step="music" aria-controls="editor-music"><span>Música</span><small>Opcional</small></button>
             <button type="button" data-step="extras" aria-controls="editor-extras"><span>Otros complementos</span><small>Itinerario y álbum</small></button>
-            <button type="button" data-step="sections" aria-controls="editor-sections"><span>Secciones y regalos</span><small>Orden y lista de deseos</small></button>
+            <button type="button" data-step="sections" aria-controls="editor-sections"><span>Secciones y regalos</span><small>Qué verá cada invitado</small></button>
             <button type="button" data-step="review" aria-controls="editor-review"><span>Revisión</span><small>Desglose y publicación</small></button>
           </nav>
-          <div class="editor-selected"><span>Plantilla elegida</span><strong id="editor-design"></strong></div>
+          <div class="editor-selected"><span id="editor-selected-label">Plantilla elegida</span><strong id="editor-design"></strong></div>
         </aside>
 
         <div class="editor-fields">
@@ -147,7 +147,8 @@
           <p id="editor-save-status" class="invite-status" role="status"></p>
           <form class="invite-form" id="client-request" method="post" novalidate>
             <section class="editor-pane" id="editor-info" data-pane="info" aria-labelledby="editor-info-title">
-              <header class="editor-pane-title"><h1 id="editor-info-title" tabindex="-1">Información</h1><p>Estos datos están incluidos en el precio base.</p></header>
+              <header class="editor-pane-title"><h1 id="editor-info-title" tabindex="-1">Información</h1><p>Estos datos aparecen al abrir la invitación. Puedes usar cualquier diseño para tu tipo de evento.</p></header>
+              <label>Tipo de evento<select name="eventType"></select></label>
               <label>Nombre del evento<input name="names" maxlength="100" autocomplete="off" placeholder="Ej. Ana y Luis" required></label>
               <div class="invite-form-row">
                 <label>Fecha del evento<input name="date" type="date"></label>
@@ -160,7 +161,11 @@
             </section>
             <section class="editor-pane" id="editor-look" data-pane="look" aria-labelledby="editor-look-title" hidden>
               <header class="editor-pane-title"><h1 id="editor-look-title" tabindex="-1">Diseño y entrada</h1><p>Elige una paleta y cómo se abrirá la invitación.</p></header>
-              <div id="editor-layout" data-checkout-palette></div>
+              <div id="editor-layout" data-checkout-palette data-builder-only hidden>
+                <h2>Arma el diseño por partes</h2>
+                <p>Combina la portada, la fecha y la forma de mostrar cada sección.</p>
+                <div id="builder-blocks"></div>
+              </div>
               <details class="motion-palette" data-checkout-palette>
                 <summary>Paleta de la invitación</summary>
                 <div class="client-extra">
@@ -181,8 +186,8 @@
               </fieldset>
             </section>
             <section class="editor-pane" id="editor-cover" data-pane="cover" aria-labelledby="editor-cover-title" hidden>
-              <header class="editor-pane-title"><h1 id="editor-cover-title" tabindex="-1">Portada</h1><p>Elige el diseño y cambia la foto si ya tienes una.</p></header>
-              <label>Plantilla<select name="template" required></select></label>
+              <header class="editor-pane-title"><h1 id="editor-cover-title" tabindex="-1">Portada</h1><p>Es la primera imagen que ven tus invitados. Puedes usar la imagen de muestra o subir una propia.</p></header>
+              <label data-template-only>Plantilla<select name="template" required></select></label>
               <div data-media-slot="cover"></div>
               <div id="cover-position">
                 <div class="invite-form-row">
@@ -223,7 +228,7 @@
               <a id="editor-directions" class="build-link" target="_blank" rel="noopener noreferrer" hidden>Cómo llegar en Google Maps</a>
             </section>
             <section class="editor-pane" id="editor-reply" data-pane="reply" aria-labelledby="editor-reply-title" hidden>
-              <header class="editor-pane-title"><h1 id="editor-reply-title" tabindex="-1">Confirmación</h1><p>Recibe las respuestas por WhatsApp o en tu formulario.</p></header>
+              <header class="editor-pane-title"><h1 id="editor-reply-title" tabindex="-1">Confirmación</h1><p>Elige cómo te avisarán tus invitados si pueden asistir.</p></header>
               <div data-private-flow hidden><div data-feature-slot="reply"></div></div>
               <div id="rsvp-options">
                 <fieldset><legend>Cómo recibir confirmaciones</legend>
@@ -231,17 +236,18 @@
                   <label class="editor-choice"><input type="radio" name="publicRsvp" value="whatsapp"> Confirmar por WhatsApp · Incluido</label>
                   <p>Recibe las respuestas en tu chat de WhatsApp.</p>
                   <label class="editor-choice"><input type="radio" name="publicRsvp" value="guest"> Lista de invitados <span id="rsvp-price"></span></label>
-                  <p>Consulta las confirmaciones en un panel privado y descarga la lista en Excel o PDF.</p>
+                  <p>Tus invitados responden desde la invitación. En tu lista privada verás quién viene y cuántas personas asistirán. Puedes guardarla en Excel o PDF.</p>
                 </fieldset>
                 <label id="rsvp-phone-row" hidden>WhatsApp con código de país<input type="tel" id="rsvp-phone" placeholder="+52..." maxlength="22"></label>
                 <label class="editor-choice" id="rsvp-companions-row" hidden><input type="checkbox" id="rsvp-companions"> Permitir acompañantes</label>
               </div>
             </section>
             <section class="editor-pane" id="editor-gallery" data-pane="gallery" aria-labelledby="editor-gallery-title" hidden>
-              <header class="editor-pane-title"><h1 id="editor-gallery-title" tabindex="-1">Galería</h1><p>Sube hasta cuatro fotos y un video de hasta 5 MB.</p></header>
+              <header class="editor-pane-title"><h1 id="editor-gallery-title" tabindex="-1">Fotos y video</h1><p>Agrega recuerdos que tus invitados podrán ver al recorrer la invitación.</p></header>
               <div data-feature-slot="gallery"></div>
               <div id="public-gallery">
-                <p>Las fotos están incluidas. Puedes usar hasta cuatro espacios.</p>
+                <p>Puedes agregar hasta cuatro fotos. Están incluidas en tu invitación.</p>
+                <label>Cómo se muestran las fotos<select id="gallery-style"></select></label>
                 <div id="public-photo-tools"></div>
                 <label>Ubicación del video <span id="video-included"></span><select id="editor-video-mode"><option value="">Sin video</option><option value="cover">Portada</option><option value="gallery">Último espacio del carrusel</option></select></label>
                 <div id="editor-video-tools" hidden>
@@ -263,12 +269,12 @@
               <div data-private-flow hidden><div data-feature-slot="gifts"></div></div>
             </section>
             <section class="editor-pane" id="editor-sections" data-pane="sections" aria-labelledby="editor-sections-title" hidden>
-              <header class="editor-pane-title"><h1 id="editor-sections-title" tabindex="-1">Secciones y regalos</h1><p>Muestra las secciones que necesitas y acomódalas a tu gusto.</p></header>
+              <header class="editor-pane-title"><h1 id="editor-sections-title" tabindex="-1">Secciones y regalos</h1><p>Elige qué verán tus invitados y en qué orden. La lista de deseos es opcional. Puedes sugerir regalos mediante enlaces, escribir una nota o hacer ambas cosas.</p></header>
               <div id="section-order"></div>
               <h2>Lista de deseos</h2>
-              <label class="editor-choice"><input type="checkbox" id="enable-gift-links"> Agregar regalos con enlaces</label>
+              <label class="editor-choice"><input type="checkbox" id="enable-gift-links"> Sugerir regalos con enlaces</label>
               <div id="gift-builder" hidden><div id="gift-rows"></div><button id="add-gift" class="build-secondary" type="button">Agregar otro link</button></div>
-              <label class="editor-choice"><input type="checkbox" id="enable-gift-note"> Escribir una nota</label>
+              <label class="editor-choice"><input type="checkbox" id="enable-gift-note"> Escribir una nota para tus invitados</label>
               <div id="gift-note-area" hidden><label>Nota de regalos<textarea id="gift-note" rows="3" maxlength="600" placeholder="Nos ayudaría mucho una aportación para nuestro viaje."></textarea></label></div>
             </section>
             <section class="editor-pane" id="editor-review" data-pane="review" aria-labelledby="editor-review-title" hidden>
