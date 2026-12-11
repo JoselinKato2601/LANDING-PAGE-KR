@@ -44,7 +44,7 @@
 
   function report(error) { return error instanceof TypeError?'No pudimos conectar. Intenta de nuevo.':error.message; }
 
-  function setup({form,templates,publisher,readFields,fileStore,privateMode,entryTools,draftScope,template,refreshPreview}) {
+  function setup({form,templates,publisher,readFields,fileStore,privateMode,entryTools,draftScope,mediaTools,template,refreshPreview}) {
     const apiRoot=publisher+'/api/compra';
     const draftKey='kr-diseno-cliente-v1';
     const state={prices:null,quote:null,attempt:null,version:0,quoteTimer:null,template:null,photoOrder:['gallery-1','gallery-2','gallery-3','gallery-4'],sections:[],mode:'template'};
@@ -78,6 +78,25 @@
     let videoObjectFile;
     const videoHashes=new WeakMap();
     const videoUrl=byId('editor-video-url');
+    const {videoSource,musicSource,mediaPlayer,videoLinkHelp}=mediaTools;
+    function updateVideo() {
+      const active=Boolean(videoMode.value);
+      const file=active&&fileStore.urls.get('video');
+      const url=active?videoUrl.value.trim():'';
+      const parsed=videoSource(url);
+      const source=file?{native:file,layout:'wide'}:parsed;
+      videoUrl.setCustomValidity(!file && url && !parsed ? videoLinkHelp : '');
+      const status=byId('video-link-status');
+      status.textContent=file&&url?'La vista previa usa el archivo subido. Quítalo para usar el enlace.'
+        : source?.player&&videoMode.value==='cover'?'La foto permanece en la portada. Toca el reproductor para ver el video.'
+        : url&&!parsed?videoLinkHelp:'';
+      const preview=byId('editor-video-preview');
+      const key=source?.native||source?.original||'';
+      if (preview.dataset.source===key) return;
+      preview.dataset.source=key;
+      preview.hidden=!source;
+      preview.innerHTML=mediaPlayer(source,'Vista previa del video');
+    }
     const motionDialog=byId('motion-dialog');
     const stage=byId('motion-stage');
     const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -312,7 +331,13 @@
       const data=await payload();
       data.design.gifts=data.design.gifts.filter(item=>safeUrl(item.url));
       if(data.design.rsvp==='whatsapp' && !/^[1-9]\\d{7,14}$/.test(data.design.phone.replace(/[ ()+-]/g,''))) data.design.rsvp='none';
-      if((data.media.videoSlot&&!data.media.video&&!data.media.videoHash)||(data.media.videoSlot==='gallery'&&data.media.slides.length>=4)) data.media.videoSlot='';
+      if (data.invitation.musicLinks) {
+        data.invitation.musicLinks=data.invitation.musicLinks.filter(link=>musicSource(link));
+        data.invitation.musicOptions=data.invitation.musicOptions?.filter(item=>musicSource(item.url)).map(item=>({
+          ...item,collabUrl:musicSource(item.collabUrl)?item.collabUrl:''
+        }));
+      }
+      if((data.media.videoSlot&&!videoSource(data.media.video)&&!data.media.videoHash)||(data.media.videoSlot==='gallery'&&data.media.slides.length>=4)) data.media.videoSlot='';
       const response=await fetch(apiRoot+'/vista-previa',{method:'POST',credentials:'omit',
         headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
       if(!response.ok) throw new Error('Vista previa no disponible.');
@@ -387,6 +412,7 @@
       byId('gift-builder').hidden=!byId('enable-gift-links').checked;
       byId('gift-note-area').hidden=!byId('enable-gift-note').checked;
       byId('editor-video-tools').hidden=!videoMode.value;
+      updateVideo();
       byId('checkout-pay').hidden=state.prices?.enabled!==true;
       byId('rsvp-phone-row').hidden=getRsvp()!=='whatsapp';
       byId('rsvp-companions-row').hidden=getRsvp()!=='guest';

@@ -1,0 +1,27 @@
+
+.kr-media-player { display:grid; gap:7px; margin:0; min-width:0; }
+.kr-media-player :is(iframe,video) { width:100%; display:block; border:0; border-radius:6px; }
+.kr-media-wide :is(iframe,video) { aspect-ratio:16/9; height:auto; background:#201920; }
+.kr-media-wide video { object-fit:contain; max-height:55vh; }
+.kr-media-compact iframe { height:156px; }
+.kr-media-collection iframe { height:345px; }
+.kr-media-player figcaption { margin:0; }
+.kr-media-source { display:inline-flex; align-items:center; gap:5px; min-height:34px; width:fit-content; max-width:100%; color:inherit; font:inherit; font-size:.82rem; text-underline-offset:.2em; overflow-wrap:anywhere; }
+.kr-media-source:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.kr-music-selection { display:grid; gap:7px; min-width:0; }
+.kr-music-selection + .kr-music-selection { border-top:1px solid var(--event-line,#d9cbbe); margin-top:12px; padding-top:13px; }
+.kr-music-selection h4 { margin:0; font-size:1rem; }
+.kr-music-selection p { margin:0; }
+.kr-cover-media { max-width:min(100%,570px); margin:8px 0 0; text-align:start; }
+.kr-cover-media summary { width:fit-content; min-height:42px; cursor:pointer; text-underline-offset:.22em; text-decoration:underline; }
+.kr-cover-media[open] .kr-media-player { margin-top:8px; }
+.event-video-card .kr-media-player { width:100%; }
+.editor-media-player { display:grid; gap:7px; margin-block:8px; min-width:0; }
+.editor-media-player[hidden] { display:none; }
+.editor-music-options { display:grid; gap:9px; min-width:0; }
+.editor-music-options .editor-field-note { margin:0; }
+@media(max-width:390px) {
+  .kr-media-wide iframe { min-height:155px; }
+  .kr-media-collection iframe { height:295px; }
+}
+

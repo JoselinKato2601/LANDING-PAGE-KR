@@ -19,9 +19,10 @@
   <script defer src="kr-archivos-editor.js?v=2"></script>
   <link rel="stylesheet" href="kr-autoservicio.css?v=2">
   <link rel="stylesheet" href="kr-entradas-v2.css?v=1">
+  <link rel="stylesheet" href="kr-media.css?v=1">
   <link rel="stylesheet" href="kr-catalogo-entradas.css?v=1">
-  <script defer src="kr-autoservicio.js?v=5"></script>
-  <script defer src="kr-creacion.js?v=9"></script>
+  <script defer src="kr-autoservicio.js?v=6"></script>
+  <script defer src="kr-creacion.js?v=10"></script>
 </head>
 <body class="invitation-page">
   <a class="skip" href="#contenido">Ir al contenido</a>
@@ -242,12 +243,17 @@
               <div id="public-gallery">
                 <p>Las fotos están incluidas. Puedes usar hasta cuatro espacios.</p>
                 <div id="public-photo-tools"></div>
-                <label>Ubicación del video <span id="video-included"></span><select id="editor-video-mode"><option value="">Sin video</option><option value="cover">Fondo de portada</option><option value="gallery">Último espacio del carrusel</option></select></label>
-                <div id="editor-video-tools" hidden><label>Enlace directo a video MP4 o WebM<input id="editor-video-url" type="url" maxlength="1000" placeholder="https://"></label></div>
+                <label>Ubicación del video <span id="video-included"></span><select id="editor-video-mode"><option value="">Sin video</option><option value="cover">Portada</option><option value="gallery">Último espacio del carrusel</option></select></label>
+                <div id="editor-video-tools" hidden>
+                  <label>Enlace al video<input id="editor-video-url" type="url" maxlength="1000" placeholder="https://"></label>
+                  <p class="editor-field-note">Pega un enlace de YouTube, Vimeo, Google Drive o un archivo MP4 o WebM. Para Google Drive, permite que cualquiera con el enlace pueda verlo.</p>
+                  <p class="editor-field-note" id="video-link-status" role="status"></p>
+                  <div id="editor-video-preview" class="editor-media-player" hidden></div>
+                </div>
               </div>
             </section>
             <section class="editor-pane" id="editor-music" data-pane="music" aria-labelledby="editor-music-title" hidden>
-              <header class="editor-pane-title"><h1 id="editor-music-title" tabindex="-1">Música</h1><p>Comparte una canción o playlist con tus invitados.</p></header>
+              <header class="editor-pane-title"><h1 id="editor-music-title" tabindex="-1">Música</h1><p>Comparte una canción para ambientar la invitación, una playlist para que sepan qué sonará o una lista colaborativa para que añadan canciones.</p></header>
               <div data-feature-slot="music"></div>
             </section>
             <section class="editor-pane" id="editor-extras" data-pane="extras" aria-labelledby="editor-extras-title" hidden>
