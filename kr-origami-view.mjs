@@ -1,4 +1,4 @@
-import {paperFigures,tilt} from './kr-origami.mjs';
+import {foldToSheet,paperFigures} from './kr-origami.mjs?v=2';
 
 export {paperFigures};
 const pending=new WeakMap();
@@ -10,49 +10,61 @@ export async function drawPaperPreview(canvas,kind,source,label,assembled=true) 
   ticket.src=source;
   await ticket.decode();
   if(pending.get(canvas)!==request)return;
-  canvas.dataset.view=assembled?'assembled':'flat';
-  canvas.dataset.figure=kind;
   const ctx=canvas.getContext('2d');
-  const model=paperFigures[kind];
-  const w=canvas.width,h=canvas.height,scale=Math.min(w/500,h/330);
-  const offset=[(w-500*scale)/2,(h-321*scale)/2];
-  const at=([x,y])=>[offset[0]+x*scale,offset[1]+y*scale];
+  const model=paperFigures[kind], w=canvas.width,h=canvas.height;
+  ctx.clearRect(0,0,w,h);
+  ctx.imageSmoothingEnabled=false;
+  if(!model){
+    const size=h*.75,x=(w-size*.76)/2,y=(h-size)/2;
+    ctx.fillStyle='#fff';ctx.fillRect(x,y,size*.76,size);
+    ctx.fillStyle='#553443';ctx.textAlign='center';ctx.font='600 '+(size*.065)+'px Georgia';
+    ctx.fillText(label,w/2,y+size*.2);
+    ctx.drawImage(ticket,w/2-size*.24,y+size*.32,size*.48,size*.48);
+    canvas.dataset.view='assembled';canvas.dataset.figure=kind;
+    return;
+  }
+
+  const bounds=assembled?model.bounds:{x:0,y:0,w:1,h:792/612};
+  const scale=Math.min(w/(bounds.w+.18),h/(bounds.h+.18));
+  const at=([x,y])=>[w/2+(x-bounds.x-bounds.w/2)*scale,h/2+(y-bounds.y-bounds.h/2)*scale];
+  const flat=([x,y])=>[x,y+180/612];
   const points=values=>{
     ctx.beginPath();
     values.forEach((value,i)=>ctx[i?'lineTo':'moveTo'](...at(value)));
   };
-  ctx.clearRect(0,0,w,h);
-  ctx.imageSmoothingEnabled=false;
-  if(!model){
-    const [x,y]=at([159,24]);
-    ctx.fillStyle='#fff';ctx.shadowColor='#6b425440';ctx.shadowBlur=18;
-    ctx.fillRect(x,y,182*scale,270*scale);ctx.shadowBlur=0;
-    ctx.fillStyle='#553443';ctx.textAlign='center';ctx.font='600 '+(18*scale)+'px Georgia';
-    ctx.fillText(label,...at([250,84]));
-    ctx.drawImage(ticket,...at([182,107]),136*scale,136*scale);
-    return;
-  }
-  if(assembled){
-    ctx.fillStyle='#77566524';
-    ctx.beginPath();
-    ctx.ellipse(...at([250,294]),128*scale,10*scale,0,0,Math.PI*2);
-    ctx.fill();
+  if(!assembled){
+    const [x,y]=at([0,0]);
+    ctx.fillStyle='#fff';ctx.fillRect(x,y,scale,scale*792/612);
+    ctx.fillStyle='#f1dce5';ctx.fillRect(x,y,scale,scale*180/612);
   }
   for(const layer of model.layers){
-    points(assembled?layer.points.map(point=>tilt(point,layer.fold)):layer.points);
-    ctx.closePath();
-    ctx.fillStyle=layer.fill;ctx.fill();
+    points(assembled?layer.points:layer.points.map(p=>flat(layer.map(p))));
+    ctx.closePath();ctx.fillStyle=layer.fill;ctx.fill();
   }
   if(!assembled){
-    ctx.strokeStyle='#482f3d';ctx.lineWidth=1.4*scale;
-    points(model.outline);ctx.closePath();ctx.stroke();
-    for(const [[ax,ay],[bx,by]] of model.folds){
-      ctx.setLineDash([4*scale,3*scale]);points([[ax,ay],[bx,by]]);ctx.stroke();
-    }
-    ctx.setLineDash([]);
+    const marker=(a,b,i)=>{
+      ctx.strokeStyle='#3b3036';ctx.lineWidth=scale*.006;
+      ctx.setLineDash([scale*.025,scale*.012]);points([a,b]);ctx.stroke();ctx.setLineDash([]);
+      const [x,y]=at([(a[0]+b[0])/2,(a[1]+b[1])/2]);
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,scale*.024,0,2*Math.PI);ctx.fill();
+      ctx.fillStyle='#392a30';ctx.textAlign='center';ctx.font='bold '+scale*.032+'px system-ui';ctx.fillText(i,x,y+scale*.012);
+    };
+    marker(flat([0,0]),flat([1,0]),1);
+    model.folds.forEach(({a,b},i)=>marker(flat(foldToSheet(a)),flat(foldToSheet(b)),i+2));
   }
-  const {x,y,size}=model.qr;
-  ctx.drawImage(ticket,...at([x,y]),size*scale,size*scale);
-  ctx.fillStyle=model.label.color;ctx.textAlign='center';ctx.font='600 '+(11*scale)+'px system-ui';
-  ctx.fillText(label,...at([model.label.x,model.label.y]),model.label.width*scale);
+
+  const {x,y,size,map}=model.qr;
+  const project=p=>at(assembled?p:flat(map(p)));
+  const [u,v]=project([x,y]),[r,s]=project([x+size,y]),[m,n]=project([x,y+size]);
+  ctx.save();
+  ctx.setTransform(r-u,s-v,m-u,n-v,u,v);
+  ctx.drawImage(ticket,0,0,1,1);
+  ctx.restore();
+  if(assembled&&model.label){
+    const caption=model.label;
+    ctx.fillStyle=caption.color;ctx.textAlign='center';ctx.font='650 '+(scale*.045)+'px system-ui';
+    ctx.fillText(label,...at([caption.x,caption.y]),caption.width*scale);
+  }
+  canvas.dataset.view=assembled?'assembled':'flat';
+  canvas.dataset.figure=kind;
 }

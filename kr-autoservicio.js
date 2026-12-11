@@ -349,6 +349,7 @@
     const maximum=byId('rsvp-max');
     const children=byId('rsvp-children');
     const sharedAlbum=byId('shared-album');
+    const showPaperFigures=byId('show-paper-figures');
     const effect=byId('rsvp-effect');
     const effectColor=byId('rsvp-color');
     const rosterBox=byId('rsvp-roster-rows');
@@ -371,7 +372,7 @@
     function design() {
       return {...theme(),sections:state.sections,galleryStyle:galleryStyle.value,blocks:state.mode==='diy'?Object.fromEntries([...blockOptions].map(([key,field])=>[key,field.value])):undefined,gifts:byId('enable-gift-links').checked?giftValues().filter(x=>x.url):[],
         giftNote:byId('enable-gift-note').checked?byId('gift-note').value:'',rsvp:getRsvp(),
-        phone:byId('rsvp-phone').value,guestMode:guests.value,rosterAccess:rosterAccess.value,maxCompanions:Number(maximum.value),childrenAllowed:children.value==='allowed',sharedAlbum:sharedAlbum.checked,confirmEffect:effect.value,confirmColor:effectColor.value,roster:guests.value==='roster'?roster():[]};
+        phone:byId('rsvp-phone').value,guestMode:guests.value,rosterAccess:rosterAccess.value,maxCompanions:Number(maximum.value),childrenAllowed:children.value==='allowed',sharedAlbum:sharedAlbum.checked,paperFigures:showPaperFigures.checked,confirmEffect:effect.value,confirmColor:effectColor.value,roster:guests.value==='roster'?roster():[]};
     }
 
     const selectedVideo=()=>new Map(fileStore.entries(true)).get('video');
@@ -566,7 +567,7 @@
       for(const [key,field] of blockOptions)field.value=draft?.builderBlocks?.[key]||defaultSections[key];
       galleryStyle.value=draft?.galleryStyle||'slider';
       markKind.value=draft?.markKind||'initials';markText.value=draft?.markText||'';entryPortrait=draft?.entryPortrait||'';
-      children.value=draft?.childrenAllowed?'allowed':'adults';sharedAlbum.checked=!!draft?.sharedAlbum;
+      children.value=draft?.childrenAllowed?'allowed':'adults';sharedAlbum.checked=!!draft?.sharedAlbum;showPaperFigures.checked=!!draft?.paperFigures;
       guests.value=draft?.guestMode||'open';rosterAccess.value=draft?.rosterAccess||'code';maximum.value=draft?.maxCompanions??(draft?.companions?9:0);
       effect.value=draft?.confirmEffect||'confetti';effectColor.value=draft?.confirmColor||'#a84c69';
       for(const entry of draft?.rosterDraft?.length?draft.rosterDraft:[undefined])addPerson(entry);
@@ -753,7 +754,7 @@
     const qrCode=()=>byId(qrTarget==='album'?'delivery-album-qr':'delivery-qr');
     async function qrPreview() {
       const format=qrFormat.value;
-      const preview=paperModule??=import('./kr-origami-view.mjs');
+      const preview=paperModule??=import('./kr-origami-view.mjs?v=2');
       const {paperFigures,drawPaperPreview}=await preview;
       if(format!==qrFormat.value)return;
       const model=paperFigures[format];
@@ -764,9 +765,9 @@
         const item=document.createElement('li');item.textContent=step;return item;
       }));
       foldToggle.hidden=!model;
-      foldToggle.textContent=qrFlat?'Ver figura armada':'Ver plano de corte y dobleces';
+      foldToggle.textContent=qrFlat?'Ver figura armada':'Ver plano de dobleces';
       foldToggle.setAttribute('aria-pressed',String(qrFlat));
-      canvas.setAttribute('aria-label',model?(qrFlat?'Plano de corte y dobleces de ':'Figura armada de ')+model.name.toLocaleLowerCase('es-MX'):'Hoja con QR');
+      canvas.setAttribute('aria-label',model?(qrFlat?'Plano de dobleces de ':'Figura armada de ')+model.name.toLocaleLowerCase('es-MX'):'Hoja con QR');
       await drawPaperPreview(canvas,format,qrCode().src,label,!qrFlat);
     }
     const updateQrPreview=()=>void qrPreview().catch(()=>{byId('qr-print-status').textContent='La vista previa no se pudo cargar. Puedes descargar el PDF.';});
