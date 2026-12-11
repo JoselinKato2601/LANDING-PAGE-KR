@@ -17,13 +17,13 @@
   <script defer src="kr-borrador.js"></script>
   <script defer src="kr-qr.js"></script>
   <script defer src="kr-archivos-editor.js?v=2"></script>
-  <link rel="stylesheet" href="kr-autoservicio.css?v=2">
+  <link rel="stylesheet" href="kr-autoservicio.css?v=3">
   <link rel="stylesheet" href="kr-entradas-v2.css?v=2">
   <link rel="stylesheet" href="kr-media.css?v=1">
   <link rel="stylesheet" href="kr-celebrar.css">
   <script defer src="kr-celebrar.js"></script>
   <link rel="stylesheet" href="kr-catalogo-entradas.css?v=1">
-  <script defer src="kr-autoservicio.js?v=9"></script>
+  <script defer src="kr-autoservicio.js?v=10"></script>
   <script defer src="kr-creacion.js?v=12"></script>
 </head>
 <body class="invitation-page">
@@ -74,7 +74,7 @@
     </section>
 
     <section class="container kr-delivery" id="recibo" hidden aria-labelledby="delivery-title">
-      <header><h1 id="delivery-title" tabindex="-1">Estado de tu compra</h1><p id="delivery-status" role="status"></p></header>
+      <header><p class="delivery-event-name" id="delivery-event-name" hidden></p><h1 id="delivery-title" tabindex="-1">Estado de tu compra</h1><p id="delivery-status" role="status"></p></header>
       <p id="delivery-dates"></p>
       <div class="delivery-actions"><button id="delivery-refresh" type="button" class="build-secondary">Actualizar estado</button><a id="delivery-resume" class="button invite-button" hidden>Volver al pago</a></div>
       <div id="delivery-files" hidden>
@@ -96,7 +96,7 @@
         <p id="guest-status" role="status"></p>
         <p id="guest-totals"></p>
         <label>Buscar por nombre<input id="guest-search" type="search"></label>
-        <div class="guest-table"><table><thead><tr><th scope="col">Nombre</th><th scope="col">Respuesta</th><th scope="col">Personas</th><th scope="col">Acompañantes elegidos / máximo</th><th scope="col">Acciones</th></tr></thead><tbody id="guest-rows"></tbody></table></div>
+        <div class="guest-table"><table><thead><tr><th scope="col">Nombre</th><th scope="col">Respuesta</th><th scope="col">Total del grupo con titular</th><th scope="col">Acompañantes elegidos / permitidos</th><th scope="col">Adultos</th><th scope="col">Niños</th><th scope="col">Acciones</th></tr></thead><tbody id="guest-rows"></tbody></table></div>
         <button id="guest-add" type="button" class="build-secondary" hidden>Añadir a la lista</button>
         <form id="guest-edit" hidden>
           <h3>Editar una persona</h3><label>Nombre completo<input id="guest-edit-name" maxlength="90" required></label>
@@ -250,6 +250,8 @@
               <header class="editor-pane-title"><h1 id="editor-reply-title" tabindex="-1">Confirmación</h1><p>Elige cómo te avisarán tus invitados si pueden asistir.</p></header>
               <div data-private-flow hidden><div data-feature-slot="reply"></div></div>
               <div id="rsvp-options">
+                <label>Quién puede asistir<select id="rsvp-children"><option value="adults">Solo adultos</option><option value="allowed">Se permiten niños</option></select></label>
+                <p class="editor-field-note">Los niños cuentan dentro del cupo de acompañantes. El titular siempre ocupa un lugar.</p>
                 <fieldset><legend>Cómo recibir confirmaciones</legend>
                   <label class="editor-choice"><input type="radio" name="publicRsvp" value="none" checked> Sin confirmación</label>
                   <label class="editor-choice"><input type="radio" name="publicRsvp" value="whatsapp"> Confirmar por WhatsApp · Incluido</label>
@@ -258,13 +260,16 @@
                   <p>Tus invitados responden desde la invitación. En tu lista privada verás quién viene y cuántas personas asistirán. Puedes guardarla en Excel o PDF.</p>
                 </fieldset>
                 <label id="rsvp-phone-row" hidden>WhatsApp con código de país<input type="tel" id="rsvp-phone" placeholder="+52..." maxlength="22"></label>
+                <div id="rsvp-capacity" hidden>
+                  <label>Máximo de acompañantes por titular (sin contar al titular)<input id="rsvp-max" type="number" min="0" max="9" step="1" value="0"></label>
+                  <p class="editor-field-note" id="rsvp-capacity-summary"></p>
+                </div>
                 <div id="rsvp-guest-settings" hidden>
                   <label>Cómo se forma la lista<select id="rsvp-list-mode">
                     <option value="open">Se agregan cuando responden</option>
                     <option value="roster">Yo preparo la lista de antemano</option>
                   </select></label>
-                  <label>Máximo de acompañantes por invitado<input id="rsvp-max" type="number" min="0" max="9" step="1" value="0"></label>
-                  <p class="editor-field-note">Pon 0 para pases individuales. En la lista previa puedes asignar un límite más bajo a cada persona.</p>
+                  <p class="editor-field-note">En la lista previa puedes dar un cupo distinto a cada persona dentro del máximo general.</p>
                   <div id="rsvp-roster" hidden>
                     <h2>Personas invitadas</h2><p>Añade sus nombres. Desde tu lista privada podrás copiar el código que cada quien usará para confirmar.</p>
                     <div id="rsvp-roster-rows"></div><button type="button" class="build-secondary" id="rsvp-add">Añadir persona</button>
@@ -282,6 +287,8 @@
               <header class="editor-pane-title"><h1 id="editor-gallery-title" tabindex="-1">Fotos y video</h1><p>Agrega recuerdos que tus invitados podrán ver al recorrer la invitación.</p></header>
               <div data-feature-slot="gallery"></div>
               <div id="public-gallery">
+                <label class="editor-choice"><input type="checkbox" id="shared-album"> Álbum para que tus invitados suban fotos <span id="shared-album-price"></span></label>
+                <p class="editor-field-note">Las fotos quedan visibles y descargables para quien tenga el enlace. Permanecen hasta que venza la invitación.</p>
                 <p>Puedes agregar hasta cuatro fotos. Están incluidas en tu invitación.</p>
                 <label>Cómo se muestran las fotos<select id="gallery-style"></select></label>
                 <div id="public-photo-tools"></div>
