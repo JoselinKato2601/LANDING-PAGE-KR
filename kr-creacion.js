@@ -727,7 +727,7 @@
   });
   function followLocation() {
     const currentGrant = new URLSearchParams(location.hash.slice(1)).get('acceso');
-    if (currentGrant && currentGrant !== token) {
+    if (currentGrant !== token) {
       location.reload();
       return;
     }
