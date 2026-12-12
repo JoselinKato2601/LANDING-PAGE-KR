@@ -44,10 +44,14 @@
       for (const [slot,file] of data || inherited || []) if (Object.hasOwn(inputs,slot) && !slotVersion.has(slot) && !(slot==='detail'&&previousScope)) setFile(slot,file);
       if (inherited?.length) await save();
     }).catch(() => {});
-    function save() {
-      const snapshot = [...draft];
+    function save(snapshot = [...draft]) {
       persisted = persisted.catch(() => {}).then(() => KRDraft.save(scope,snapshot));
       return persisted;
+    }
+    async function clear() {
+      await ready;
+      for (const slot of Object.keys(inputs)) slotVersion.set(slot,(slotVersion.get(slot) || 0) + 1);
+      await save([]);
     }
     function setFile(slot,file) {
       if (urls.has(slot)) URL.revokeObjectURL(urls.get(slot));
@@ -96,6 +100,7 @@
     }
     return {
       ready,
+      clear,
       isBusy: () => active > 0,
       entries: gallery => [...draft].filter(([slot]) => slot === 'cover' || gallery).sort(([a],[b]) => a.localeCompare(b)),
       urls,
