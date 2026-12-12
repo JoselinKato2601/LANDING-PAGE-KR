@@ -44,11 +44,12 @@
 
   function report(error) { return error instanceof TypeError?'No pudimos conectar. Intenta de nuevo.':error.message; }
 
-  function setup({form,templates,publisher,readFields,fileStore,privateMode,entryTools,draftScope,mediaTools,builderTools,template,refreshPreview}) {
+  function setup({form,templates,publisher,readFields,fileStore,privateMode,entryTools,draftScope,mediaTools,builderTools,template,refreshPreview,canSaveDraft}) {
     const apiRoot=publisher+'/api/compra';
     const draftKey='kr-diseno-cliente-v1';
     const state={prices:null,quote:null,attempt:null,version:0,quoteTimer:null,template:null,photoOrder:['gallery-1','gallery-2','gallery-3','gallery-4'],sections:[],mode:'template'};
     const pay=byId('checkout-pay');
+    let ordering=false;
     const checkoutStatus=byId('checkout-status');
     const searchParams=new URLSearchParams(location.search);
     const labels=['Fondo','Texto','Acento','Detalles','Fondo de portada'];
@@ -113,6 +114,7 @@
     const stage=byId('motion-stage');
     const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
     const motionPrefsKey=draftScope+'-motion';
+    const preferenceKey=privateMode?motionPrefsKey:draftKey;
     const options=byId('entry-options');
     const {entryCatalog,renderEntry,recommendedEntry}=entryTools;
     for(const item of entryCatalog) {
@@ -143,7 +145,7 @@
     function saveEntryContent() {
       syncEntryContent();
       if(privateMode){
-        try {localStorage.setItem(motionPrefsKey,JSON.stringify({...entryDesign(),sync:sync.checked,markKind:markKind.value}));} catch {}
+        if(canSaveDraft())try {localStorage.setItem(motionPrefsKey,JSON.stringify({...entryDesign(),sync:sync.checked,markKind:markKind.value}));} catch {}
       } else changed();
     }
     let portraitVersion=0;
@@ -465,6 +467,7 @@
     }
 
     function save() {
+      if(!canSaveDraft())return;
       try {
         localStorage.setItem(draftKey,JSON.stringify({ ...design(), builderBlocks:Object.fromEntries([...blockOptions].map(([key,field])=>[key,field.value])),giftData:giftValues(),giftLinks:byId('enable-gift-links').checked,
           giftNoteEnabled:byId('enable-gift-note').checked,markKind:markKind.value,markText:markText.value,entryPortrait,rosterDraft:roster(true),preferredColors:colorFields.map(field=>field.value),entrySync:sync.checked,before:dateBefore.value,after:dateAfter.value,
@@ -838,7 +841,7 @@
       form.addEventListener('input',event=>{
         if(!event.target.matches('#entry-options input,#entry-sync,#entry-main,#entry-trim'))return;
         syncMotion();
-        try {localStorage.setItem(motionPrefsKey,JSON.stringify({...entryDesign(),sync:sync.checked,markKind:markKind.value}));} catch {}
+        if(canSaveDraft())try {localStorage.setItem(motionPrefsKey,JSON.stringify({...entryDesign(),sync:sync.checked,markKind:markKind.value}));} catch {}
       });
       form.elements.template.addEventListener('change',syncMotion);
     } else {
@@ -866,13 +869,14 @@
       byId('reset-colors').addEventListener('click',()=>{template().colors.forEach((color,i)=>{colorFields[i].value=color;});paletteChooser.value='';changed();});
       byId('add-gift').addEventListener('click',()=>{const items=giftValues();if(items.length<8){drawGifts([...items,emptyGift()]);giftRows.lastElementChild.querySelector('input').focus();changed();}});
       pay.addEventListener('click',async()=>{
-        if(!state.quote||!state.prices?.enabled)return;
+        if(ordering||!state.quote||!state.prices?.enabled)return;
         const {data,result}=state.quote;
         if(!data.invitation.email){checkoutStatus.textContent='Agrega el correo de contacto antes de pagar.';form.elements.email.closest('details').open=true;form.elements.email.focus();return;}
         if(!state.attempt||state.attempt.quoteId!==result.quoteId){
           const token=[...crypto.getRandomValues(new Uint8Array(32))].map(byte=>byte.toString(16).padStart(2,'0')).join('');
           state.attempt={quoteId:result.quoteId,key:crypto.randomUUID(),token};
         }
+        ordering=true;
         pay.disabled=true;checkoutStatus.textContent=state.prices.pending?'Guardando el pedido…':'Preparando el pago…';
         try {
           const attempt=state.attempt;
@@ -887,12 +891,13 @@
           if(order.checkoutUrl){location.assign(order.checkoutUrl);return;}
           const dest=new URL(location.href);dest.searchParams.set('pedido',order.id);dest.hash='recibo';location.assign(dest.href);
         } catch(error){checkoutStatus.textContent=report(error);pay.disabled=false;}
+        finally { ordering=false; }
       });
 
     }
 
     if(!privateMode){void configuration();void delivery();}
-    return { changed, setMode, theme, design, entryDesign, drawPhotos, preview, isPublic:!privateMode };
+    return { preferenceKey, isOrdering:()=>ordering, changed, setMode, theme, design, entryDesign, drawPhotos, preview, isPublic:!privateMode };
   }
 
   window.KRAutoservicio={setup};

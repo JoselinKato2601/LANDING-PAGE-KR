@@ -46,6 +46,9 @@
   const definition = id => templates.find(template => template.id === id);
   const fields = form.elements;
   const editor = byId('editor');
+  const draftChoice=byId('editor-draft-choice');
+  const draftActions=editor.querySelector('.editor-top-actions');
+  const workspace=byId('editor-workspace');
   const navigation = byId('editor-steps');
   const stepButtons = [...navigation.querySelectorAll('[data-step]')];
   const panes = [...form.querySelectorAll('[data-pane]')];
@@ -64,6 +67,10 @@
   let attempt;
   let completed = false;
   let checkout;
+  let editingDraft=false;
+  let workingMode=query.get('modo')==='diy'?'diy':'template';
+  let draftCheck=0;
+  let resettingDraft=false;
   let previewVersion = 0;
 
   for (const category of categories) {
@@ -85,7 +92,9 @@
   }
 
   const lists = [...form.querySelectorAll('[data-link-list]')];
-  const fileStore = KREditorMedia.connect(form,storageKey,() => { checkout?.drawPhotos(); checkout?.changed(); queuePreview(); },validToken ? publicDraft : null);
+  const fileStore = KREditorMedia.connect(form,storageKey,() => {
+    checkout?.drawPhotos(); checkout?.changed(); saveDraft(); queuePreview();
+  },validToken ? publicDraft : null);
   const coordinateFields = [fields.latitude,fields.longitude];
   const mapFrame = byId('editor-map');
   const directionsLink = byId('editor-directions');
@@ -318,14 +327,16 @@
     values.slice(0,4).forEach((value,index)=>renderLinkRow(list,value,list.dataset.linkList==='musicLinks'?saved?.musicOptions?.[index]:undefined));
     syncList(list);
   }
-  if (definition(query.get('plantilla'))) fields.template.value = query.get('plantilla');
-  if (!saved?.fields?.eventType || (query.has('plantilla') && saved?.fields?.template!==fields.template.value)) {
+  if (!definition(saved?.fields?.template) && definition(query.get('plantilla'))) fields.template.value = query.get('plantilla');
+  if (!saved?.fields?.eventType) {
     fields.eventType.value=definition(fields.template.value).event.id;
   }
+  if(saved?.mode)workingMode=saved.mode==='diy'?'diy':'template';
   updateEstimate();
   refreshMap();
 
-  function saveDraft(visible = false) {
+  function saveDraft() {
+    if(!editingDraft)return;
     try {
       const values = readFields(true);
       delete values.coordinates;
@@ -339,8 +350,8 @@
       }
       const links = Object.fromEntries(lists.map(list => [list.dataset.linkList,listValues(list)]));
       const selected = extras.filter(extra => selectedExtra(extra.id)).map(extra => extra.id);
-      localStorage.setItem(storageKey,JSON.stringify({fields:values,links,extras:selected,musicOptions:readMusicOptions(lists.find(list=>list.dataset.linkList==='musicLinks'),true)}));
-      if (visible) byId('editor-save-status').textContent = 'Borrador guardado en este navegador.';
+      localStorage.setItem(storageKey,JSON.stringify({fields:values,links,extras:selected,mode:workingMode,musicOptions:readMusicOptions(lists.find(list=>list.dataset.linkList==='musicLinks'),true)}));
+      return true;
     } catch {
       byId('editor-save-status').textContent = 'El navegador no pudo guardar el borrador.';
     }
@@ -363,9 +374,19 @@
   }
   form.addEventListener('input',changeForm);
   form.addEventListener('change',changeForm);
-  byId('save-draft').addEventListener('click',() => {
-    saveDraft(true);
-    fileStore.save().catch(() => { byId('editor-save-status').textContent = 'El navegador no pudo guardar los archivos.'; });
+  byId('save-draft').addEventListener('click',async()=>{
+    const feedback=byId('editor-save-status');
+    if(fileStore.isBusy()) {
+      feedback.textContent='Espera a que terminen de prepararse los archivos.';
+      return;
+    }
+    if(!saveDraft())return;
+    try {
+      await fileStore.save();
+      feedback.textContent='Borrador guardado en este navegador.';
+    } catch {
+      feedback.textContent='El navegador no pudo guardar los archivos.';
+    }
   });
 
   function escaped(value = '') {
@@ -547,33 +568,122 @@
     for (const name of order) navigation.append(stepButtons.find(button=>button.dataset.step===name));
   }
 
-  function setEditor(open, focus = false) {
-    byId('recibo').hidden = true;
-    editor.hidden = !open;
-    for (const section of catalog) section.hidden = open;
-    if (open) {
-      setFlow(new URLSearchParams(location.search).get('modo')==='diy');
-      showStep(activeStep,focus);
-      editor.scrollIntoView({block:'start',behavior:'instant'});
+  function editorRequest() {
+    const params=new URLSearchParams(location.search);
+    return {mode:params.get('modo')==='diy'?'diy':'template',template:definition(params.get('plantilla'))};
+  }
+
+  function editorUrl(choice) {
+    const url=new URL(location.href);
+    url.searchParams.delete('vista');
+    url.searchParams.delete('pedido');
+    if(choice.mode==='diy') {
+      url.searchParams.set('modo','diy');
+      url.searchParams.delete('plantilla');
+    } else {
+      url.searchParams.delete('modo');
+      if(choice.template)url.searchParams.set('plantilla',choice.template.id);
     }
+    if(!token)url.hash=editor.id;
+    return url;
+  }
+
+  function hasDraft() {
+    if(fileStore.entries(true).length)return true;
+    try {
+      const baseDraft=JSON.parse(localStorage.getItem(storageKey))||saved;
+      return Boolean(baseDraft?.fields||localStorage.getItem(checkout.preferenceKey));
+    } catch { return Boolean(saved?.fields); }
+  }
+
+  function beginEditing(choice, focus) {
+    const selected=choice?.template;
+    if(selected&&selected.id!==fields.template.value) {
+      fields.template.value=selected.id;
+      fields.eventType.value=selected.event.id;
+    }
+    workingMode=choice?.mode||workingMode;
+    const next=editorUrl({mode:workingMode,template:definition(fields.template.value)});
+    if(next.href!==location.href)history.replaceState(null,'',next);
+    checkout.setMode(workingMode);
+    setFlow(workingMode==='diy');
+    activeStep=workingMode==='diy'||next.searchParams.get('paso')==='entrada'?'look':'info';
+    updateEstimate();
+    refreshMap();
+    draftChoice.hidden=true;
+    draftActions.hidden=false;
+    workspace.hidden=false;
+    editingDraft=true;
+    showStep(activeStep,focus);
+  }
+
+  function setEditor(open, focus = false) {
+    const check=++draftCheck;
+    byId('recibo').hidden=true;
+    editor.hidden=!open;
+    for(const section of catalog)section.hidden=open;
+    if(!open){editingDraft=false;return;}
+    if(editingDraft)return;
+    draftActions.hidden=true;
+    workspace.hidden=true;
+    draftChoice.hidden=true;
+    void fileStore.ready.then(()=>{
+      if(check!==draftCheck||editor.hidden)return;
+      if(!hasDraft()){beginEditing(editorRequest(),focus);return;}
+      const name=fields.names.value.trim();
+      byId('draft-choice-detail').textContent=name
+        ?'Puedes retomar «'+name+'» con tus datos y archivos guardados en este navegador.'
+        :'Puedes retomar tus datos y archivos guardados en este navegador.';
+      draftChoice.hidden=false;
+      byId('draft-choice-title').focus({preventScroll:true});
+      editor.scrollIntoView({block:'start',behavior:'instant'});
+    });
   }
 
   function openEditor(template, mode) {
-    if (template) { fields.template.value=template.id; fields.eventType.value=template.event.id; }
-    const url = new URL(location.href);
-    url.searchParams.set('plantilla',fields.template.value);
-    url.searchParams.delete('vista');
-    url.searchParams.delete('pedido');
-    if (mode === 'diy') { url.searchParams.set('modo','diy'); url.searchParams.delete('plantilla'); }
-    else if (mode) url.searchParams.delete('modo');
-    if (mode) checkout?.setMode(mode);
-    if (!token) url.hash = editor.id;
-    if (url.href !== location.href) history.pushState(null,'',url);
-    updateEstimate();
-    saveDraft();
-    activeStep = mode==='diy'?'look':'info';
+    const next=editorUrl({mode,template:template||editorRequest().template||definition(fields.template.value)});
+    if(next.href!==location.href)history.pushState(null,'',next);
+    editingDraft=false;
     setEditor(true,true);
   }
+
+  async function restartDraft() {
+    if(resettingDraft)return;
+    if(checkout.isOrdering()||(authorized&&publish.disabled&&!completed)) {
+      byId('editor-save-status').textContent='Espera a que termine de guardarse el pedido.';
+      return;
+    }
+    if(hasDraft()&&!window.confirm('¿Empezar de nuevo? Se borrarán los datos y archivos guardados en este borrador.'))return;
+    const next=editorUrl(editorRequest());
+    const wasEditing=editingDraft;
+    const feedback=byId(wasEditing?'editor-save-status':'draft-choice-status');
+    editingDraft=false;
+    resettingDraft=true;
+    workspace.inert=true;
+    draftActions.inert=true;
+    byId('continue-draft').disabled=true;
+    byId('discard-draft').disabled=true;
+    try {
+      await fileStore.clear();
+      // An explicit empty draft prevents older or shared defaults from being inherited again.
+      localStorage.setItem(storageKey,'{}');
+      localStorage.removeItem(checkout.preferenceKey);
+      if(next.href!==location.href)history.replaceState(null,'',next);
+      location.reload();
+    } catch {
+      workspace.inert=false;
+      draftActions.inert=false;
+      byId('continue-draft').disabled=false;
+      byId('discard-draft').disabled=false;
+      editingDraft=wasEditing;
+      resettingDraft=false;
+      feedback.textContent='No se pudo limpiar el borrador en este navegador.';
+    }
+  }
+
+  byId('continue-draft').onclick=()=>beginEditing(null,true);
+  byId('discard-draft').onclick=restartDraft;
+  byId('restart-draft').onclick=restartDraft;
 
   function backToCatalog() {
     const url = new URL(location.href);
@@ -617,7 +727,7 @@
   });
   function followLocation() {
     const currentGrant = new URLSearchParams(location.hash.slice(1)).get('acceso');
-    if (currentGrant && currentGrant !== token) {
+    if (currentGrant !== token) {
       location.reload();
       return;
     }
@@ -625,7 +735,6 @@
   }
   window.addEventListener('popstate',followLocation);
   window.addEventListener('hashchange',followLocation);
-  applyLocation();
 
   function openPhone(template, mode, opener, desktop = false) {
     if (!template || phone.open) return;
@@ -824,7 +933,8 @@
   });
   if (token) stepButtons.find(button=>button.dataset.step==='sections').hidden = true;
   checkout = KRAutoservicio.setup({form,templates,publisher,readFields,fileStore,privateMode:Boolean(token),entryTools,draftScope:storageKey,mediaTools,builderTools,
-    template:()=>definition(fields.template.value),refreshPreview:()=>queuePreview()});
+    template:()=>definition(fields.template.value),refreshPreview:()=>queuePreview(),canSaveDraft:()=>editingDraft});
+  applyLocation();
   void confirmAccess();
   fileStore.ready.then(() => queuePreview());
 })();

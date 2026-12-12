@@ -16,15 +16,15 @@
   <script defer src="kr-lugares.js"></script>
   <script defer src="kr-borrador.js"></script>
   <script defer src="kr-qr.js"></script>
-  <script defer src="kr-archivos-editor.js?v=2"></script>
-  <link rel="stylesheet" href="kr-autoservicio.css?v=6">
+  <script defer src="kr-archivos-editor.js?v=3"></script>
+  <link rel="stylesheet" href="kr-autoservicio.css?v=7">
   <link rel="stylesheet" href="kr-entradas-v2.css?v=2">
   <link rel="stylesheet" href="kr-media.css?v=1">
   <link rel="stylesheet" href="kr-celebrar.css">
   <script defer src="kr-celebrar.js"></script>
   <link rel="stylesheet" href="kr-catalogo-entradas.css?v=1">
-  <script defer src="kr-autoservicio.js?v=14"></script>
-  <script defer src="kr-creacion.js?v=12"></script>
+  <script defer src="kr-autoservicio.js?v=15"></script>
+  <script defer src="kr-creacion.js?v=13"></script>
 </head>
 <body class="invitation-page">
   <a class="skip" href="#contenido">Ir al contenido</a>
@@ -165,12 +165,23 @@
           </div>
           <button type="button" class="build-secondary" id="draft-preview"><span class="preview-short">Vista previa</span><span class="preview-wide">Visualizar como teléfono</span></button>
           <button type="button" class="build-secondary" id="desktop-preview">Visualizar como computadora</button>
+                    <button type="button" class="build-secondary" id="restart-draft">Empezar de nuevo</button>
           <button type="button" class="build-secondary" id="save-draft" title="Guardar en este navegador">Guardar</button>
           <button type="button" class="button invite-button" id="editor-next">Continuar</button>
         </div>
       </header>
 
-      <div class="editor-workspace">
+      <section class="editor-draft-choice" id="editor-draft-choice" hidden aria-labelledby="draft-choice-title">
+        <h2 id="draft-choice-title" tabindex="-1">Tienes un borrador guardado</h2>
+        <p id="draft-choice-detail"></p>
+        <div class="editor-draft-actions">
+          <button type="button" class="button invite-button" id="continue-draft">Continuar borrador</button>
+          <button type="button" class="build-secondary" id="discard-draft">Empezar de nuevo</button>
+        </div>
+        <p class="invite-status" id="draft-choice-status" role="status"></p>
+      </section>
+
+      <div class="editor-workspace" id="editor-workspace">
         <aside class="editor-sidebar">
           <div class="editor-intro">
             <p class="editor-label">Tu invitación</p>
