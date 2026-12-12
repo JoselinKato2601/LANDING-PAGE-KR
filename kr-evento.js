@@ -44,7 +44,7 @@
   if(query.get('vista')!=='telefono') {
     void fetch(publisher+'/api/compra/config').then(response=>response.json()).then(config=>{
       const item=config.catalog?.find(entry=>entry.id===template.id);
-      if(!item?.base)return;
+      if(config.direct||!item?.base)return;
       const money=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0});
       price.textContent='Desde '+money.format(item.base/100)+' MXN'+(config.test?' · Prueba':config.pending?' · Referencia':'');
       price.hidden=false;
