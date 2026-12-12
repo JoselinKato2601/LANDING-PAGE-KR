@@ -387,6 +387,7 @@
 
     async function payload({review = false}={}) {
       const invitation=readFields(review);
+      if(state.prices?.direct)delete invitation.email;
       delete invitation.reply;
       delete invitation.publicRsvp;
       if(state.mode==='diy')invitation.template=builderTemplate().id;
@@ -461,7 +462,8 @@
       setLines([['Precio base',peso(q.base)],...(q.saving?[['Ahorro por crearla tú','−'+peso(q.saving)]]:[]),['Fotos y colores','Incluidos'],
         ...(videoMode.value?[['Video',q.video?peso(q.video):'Incluido']]:[]),...(q.hasGuestList?[['Lista de invitados',q.guestList?peso(q.guestList):'Incluida']]:[]),
         ...(q.sharedAlbum?[['Álbum compartido',peso(q.sharedAlbum)]]:[]),...(q.beforeCharge?[['Meses extra antes',peso(q.beforeCharge)]]:[]),...(q.afterCharge?[['Meses extra después',peso(q.afterCharge)]]:[])]);
-      byId('purchase-dates').textContent=(result.activatesOnPayment?'Se activa al confirmarse el pago.':'Activa desde '+dates.format(q.startsAt)+'.')+' Vence el '+dates.format(q.expiresAt)+' (hora de Ciudad de México).';
+      const activation=result.activatesOnPublication?'La invitación se activa al publicarla.':result.activatesOnPayment?'Se activa al confirmarse el pago.':'Activa desde '+dates.format(q.startsAt)+'.';
+      byId('purchase-dates').textContent=activation+' Vence el '+dates.format(q.expiresAt)+' (hora de Ciudad de México).';
       checkoutStatus.textContent=state.prices.test?'Modo de prueba. El pago es simulado.':state.prices.pending?'El pedido se guarda pendiente. Todavía no se realiza ningún cobro.':'';
       pay.disabled=false;
     }
@@ -490,28 +492,34 @@
     }
 
     function syncFields() {
+      const direct=state.prices?.direct===true;
+      byId('editor-amount').hidden=direct;
+      byId('checkout-price-breakdown').hidden=direct;
+      byId('checkout-payment-note').hidden=direct;
+      byId('checkout-contact').hidden=direct;
+      byId('editor-review-title').textContent=direct?'Revisa y publica':'Precio y vigencia';
       syncMode();syncMotion();
       byId('gift-builder').hidden=!byId('enable-gift-links').checked;
       byId('gift-note-area').hidden=!byId('enable-gift-note').checked;
       byId('editor-video-tools').hidden=!videoMode.value;
       updateVideo();
       byId('checkout-pay').hidden=state.prices?.enabled!==true;
-      pay.textContent=state.prices?.pending?'Dejar pedido pendiente':'Continuar al pago';
+      pay.textContent=direct?'Publicar invitación':state.prices?.pending?'Dejar pedido pendiente':'Continuar al pago';
       byId('rsvp-phone-row').hidden=getRsvp()!=='whatsapp';
       byId('rsvp-guest-settings').hidden=getRsvp()!=='guest';
       byId('rsvp-capacity').hidden=getRsvp()==='none';
       const cap=Number(maximum.value)||0;
       byId('rsvp-capacity-summary').textContent=cap?`Hasta ${cap+1} personas por grupo: el titular y ${cap} acompañantes.`:'Pase individual, sin acompañantes.';
-      byId('shared-album-price').textContent=state.prices?.albumPrice?'· +'+peso(state.prices.albumPrice):'';
+      byId('shared-album-price').textContent=!direct&&state.prices?.albumPrice?'· +'+peso(state.prices.albumPrice):'';
       byId('rsvp-roster').hidden=guests.value!=='roster';
       byId('roster-access-help').textContent=rosterAccess.value==='name'?'Usarán su nombre tal como aparece en la lista. Alguien que conozca un nombre podría identificarse con él.':'Podrás copiar un código distinto para cada persona desde tu lista privada.';
       byId('rsvp-color-row').hidden=effect.value!=='color';
       byId('rsvp-preview-effect').disabled=effect.value==='none';
       syncEntryContent();
       const t=templatePrice();
-      byId('rsvp-price').textContent=t?.guestList?'· Incluida':state.prices?.enabled?'· +$20 MXN, pago único':'';
-      byId('video-included').textContent=t?.video?'· Incluido':state.prices?.videoPrice?('· +'+peso(state.prices.videoPrice)):'';
-      byId('purchase-included').textContent=`Incluye hasta ${t?.includedBefore ?? (template().event.id==='boda'?6:2)} meses antes y ${t?.includedAfter ?? (template().event.id==='boda'?2:1)} después.`+(state.prices?.enabled?' Cada mes adicional cuesta $20 MXN.':'');
+      byId('rsvp-price').textContent=direct?'':t?.guestList?'· Incluida':state.prices?.enabled?'· +$20 MXN, pago único':'';
+      byId('video-included').textContent=direct?'':t?.video?'· Incluido':state.prices?.videoPrice?('· +'+peso(state.prices.videoPrice)):'';
+      byId('purchase-included').textContent=direct?'Elige cuánto tiempo estará disponible el enlace.':`Incluye hasta ${t?.includedBefore ?? (template().event.id==='boda'?6:2)} meses antes y ${t?.includedAfter ?? (template().event.id==='boda'?2:1)} después.`+(state.prices?.enabled?' Cada mes adicional cuesta $20 MXN.':'');
     }
 
     function changed({persist=true}={}) {
@@ -549,11 +557,11 @@
         checkoutStatus.textContent='Elige la fecha para calcular el total y la vigencia.';
         return;
       }
-      checkoutStatus.textContent='Actualizando el total y la vigencia…';
+      checkoutStatus.textContent=state.prices.direct?'Comprobando las fechas…':'Actualizando el total y la vigencia…';
       state.quoteTimer=setTimeout(async()=>{
         try {
           const data=await payload({review:true});
-          if(!data.invitation.names.trim()){checkoutStatus.textContent='Escribe el nombre del evento para revisar la compra.';return;}
+          if(!data.invitation.names.trim()){checkoutStatus.textContent='Escribe el nombre del evento para continuar.';return;}
           const result=await jsonApi('/cotizar',{method:'POST',body:data});
           if(revision!==state.version)return;
           state.quote={data,result};useQuote(result);
@@ -709,16 +717,17 @@
       const receipt=byId('recibo');
       receipt.hidden=false;
       const status=byId('delivery-status');
-      if(!orderToken){status.textContent='Abre el enlace privado de la compra para recuperar el acceso.';return;}
+      if(!orderToken){status.textContent='Abre el enlace privado de la invitación para recuperar el acceso.';return;}
       status.textContent='Consultando el estado…';
       try {
         const order=await jsonApi('/pedidos/'+encodeURIComponent(id),{token:orderToken});
         nameDelivery(order.name);
-        byId('delivery-title').textContent=order.paid?'¡Gracias por crear tu invitación con KR!':'Estado de tu compra';
-        status.textContent={pending:'Pedido guardado. El pago sigue pendiente y tu invitación se publicará cuando se confirme.',scheduled:'Tu invitación está programada.',published:'Tu invitación está activa.',expired:'La vigencia de tu invitación terminó.'}[order.state];
-        const activation=order.activatesOnPayment?'Al confirmarse el pago':dates.format(order.activeFrom||order.quote.startsAt);
+        byId('delivery-title').textContent=order.paid||order.direct?'¡Gracias por crear tu invitación con KR!':order.canPublishDirectly?'Tu invitación está lista para publicar':'Estado de tu compra';
+        status.textContent={pending:order.canPublishDirectly?'Puedes publicarla desde aquí.':'Pedido guardado. El pago sigue pendiente y tu invitación se publicará cuando se confirme.',scheduled:'Tu invitación está programada.',published:'Tu invitación está activa.',expired:'La vigencia de tu invitación terminó.'}[order.state];
+        const activation=order.activatesOnPayment?(order.canPublishDirectly?'Al publicar la invitación':'Al confirmarse el pago'):dates.format(order.activeFrom||order.quote.startsAt);
         byId('delivery-dates').textContent='Activación: '+activation+' · Vencimiento: '+dates.format(order.quote.expiresAt)+' (hora de Ciudad de México).';
-        const resume=byId('delivery-resume');resume.hidden=order.state!=='pending'||!stored?.checkoutUrl;
+        byId('delivery-publish').hidden=!order.canPublishDirectly;
+        const resume=byId('delivery-resume');resume.hidden=order.canPublishDirectly||order.state!=='pending'||!stored?.checkoutUrl;
         if(!resume.hidden)resume.href=stored.checkoutUrl;
         byId('delivery-files').hidden=!order.publicUrl;
         if(order.publicUrl) {
@@ -742,6 +751,16 @@
         }
       } catch(error){ status.textContent=report(error); }
     }
+    byId('delivery-publish').onclick=async event=>{
+      const button=event.currentTarget;
+      const status=byId('delivery-status');
+      button.disabled=true;status.textContent='Preparando la invitación…';
+      try {
+        await jsonApi('/pedidos/'+encodeURIComponent(id)+'/publicar',{method:'POST',token:orderToken});
+        await delivery();
+      } catch(error){status.textContent=report(error);}
+      finally{button.disabled=false;}
+    };
     byId('delivery-refresh').addEventListener('click',delivery);
     byId('guest-search').addEventListener('input',()=>{guestPage=0;guestFilter();});
     byId('guest-prev').onclick=()=>{guestPage--;guestFilter();};
@@ -817,7 +836,7 @@
         for(const cost of document.querySelectorAll('[data-template-cost]')) {
           const item=state.prices.catalog?.find(entry=>entry.id===cost.dataset.templateCost);
           const exists=['Fotos y colores',...(item?.video?['video']:[]),...(item?.guestList?['lista de invitados']:[])].join(' · ');
-          cost.textContent=(item?.base?peso(item.base)+' · ':'')+exists+(state.prices.test?' · Prueba':'');
+          cost.textContent=(!state.prices.direct&&item?.base?peso(item.base)+' · ':'')+exists+(state.prices.test?' · Prueba':'');
         }
         changed({persist:false});
       } catch { changed({persist:false}); }
@@ -871,13 +890,13 @@
       pay.addEventListener('click',async()=>{
         if(ordering||!state.quote||!state.prices?.enabled)return;
         const {data,result}=state.quote;
-        if(!data.invitation.email){checkoutStatus.textContent='Agrega el correo de contacto antes de pagar.';form.elements.email.closest('details').open=true;form.elements.email.focus();return;}
+        if(!state.prices.direct&&!data.invitation.email){checkoutStatus.textContent='Agrega el correo de contacto antes de pagar.';form.elements.email.closest('details').open=true;form.elements.email.focus();return;}
         if(!state.attempt||state.attempt.quoteId!==result.quoteId){
           const token=[...crypto.getRandomValues(new Uint8Array(32))].map(byte=>byte.toString(16).padStart(2,'0')).join('');
           state.attempt={quoteId:result.quoteId,key:crypto.randomUUID(),token};
         }
         ordering=true;
-        pay.disabled=true;checkoutStatus.textContent=state.prices.pending?'Guardando el pedido…':'Preparando el pago…';
+        pay.disabled=true;checkoutStatus.textContent=state.prices.direct?'Preparando la invitación…':state.prices.pending?'Guardando el pedido…':'Preparando el pago…';
         try {
           const attempt=state.attempt;
           let body={...data,quoteId:result.quoteId};

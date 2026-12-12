@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="kr-celebrar.css">
   <script defer src="kr-celebrar.js"></script>
   <link rel="stylesheet" href="kr-catalogo-entradas.css?v=1">
-  <script defer src="kr-autoservicio.js?v=15"></script>
+  <script defer src="kr-autoservicio.js?v=16"></script>
   <script defer src="kr-creacion.js?v=13"></script>
 </head>
 <body class="invitation-page">
@@ -76,7 +76,7 @@
     <section class="container kr-delivery" id="recibo" hidden aria-labelledby="delivery-title">
       <header><p class="delivery-event-name" id="delivery-event-name" hidden></p><h1 id="delivery-title" tabindex="-1">Estado de tu compra</h1><p id="delivery-status" role="status"></p></header>
       <p id="delivery-dates"></p>
-      <div class="delivery-actions"><button id="delivery-refresh" type="button" class="build-secondary">Actualizar estado</button><a id="delivery-resume" class="button invite-button" hidden>Volver al pago</a></div>
+      <div class="delivery-actions"><button id="delivery-publish" type="button" class="button invite-button" hidden>Publicar invitación</button><button id="delivery-refresh" type="button" class="build-secondary">Actualizar estado</button><a id="delivery-resume" class="button invite-button" hidden>Volver al pago</a></div>
       <div id="delivery-files" hidden>
         <label>Enlace público<input id="delivery-url" readonly></label>
         <button id="delivery-copy" type="button" class="build-secondary">Copiar enlace</button>
@@ -159,7 +159,7 @@
           <a class="invite-brand" href="#plantillas" aria-label="KR Invitaciones, volver a plantillas" data-editor-back><strong>KR</strong><span>Invitaciones</span></a>
         </div>
         <div class="editor-top-actions">
-          <div class="editor-amount">
+          <div class="editor-amount" id="editor-amount">
             <label for="build-total">Total estimado</label>
             <output id="build-total" aria-live="polite">—</output>
           </div>
@@ -197,7 +197,7 @@
             <button type="button" data-step="music" aria-controls="editor-music"><span>Música</span><small>Opcional</small></button>
             <button type="button" data-step="extras" aria-controls="editor-extras"><span>Otros complementos</span><small>Itinerario y álbum</small></button>
             <button type="button" data-step="sections" aria-controls="editor-sections"><span>Secciones y regalos</span><small>Qué verá cada invitado</small></button>
-            <button type="button" data-step="review" aria-controls="editor-review"><span>Revisión</span><small>Desglose y publicación</small></button>
+            <button type="button" data-step="review" aria-controls="editor-review"><span>Revisión</span><small>Vigencia y publicación</small></button>
           </nav>
           <div class="editor-selected"><span id="editor-selected-label">Plantilla elegida</span><strong id="editor-design"></strong></div>
         </aside>
@@ -383,13 +383,15 @@
                 </div>
                 <p id="purchase-included"></p>
                 <div class="build-summary">
-                  <h2>Desglose</h2><ul id="build-price-details"></ul>
-                  <p class="build-inline-total">Total <strong id="build-inline-total">—</strong></p>
-                  <p id="purchase-dates"></p><p>Un solo pago, sin mensualidades.</p>
+                  <div id="checkout-price-breakdown">
+                    <h2>Desglose</h2><ul id="build-price-details"></ul>
+                    <p class="build-inline-total">Total <strong id="build-inline-total">—</strong></p>
+                  </div>
+                  <p id="purchase-dates"></p><p id="checkout-payment-note">Un solo pago, sin mensualidades.</p>
                 </div>
                 <p id="checkout-status" role="status"></p>
               </div>
-              <details>
+              <details id="checkout-contact">
                 <summary>Correo y notas para KR</summary>
                 <div class="client-extra">
                   <label>Correo de contacto<input name="email" type="email" maxlength="254" autocomplete="email"></label>
